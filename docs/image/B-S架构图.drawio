@@ -1,0 +1,54 @@
+<mxfile host="Electron">
+  <diagram name="第 1 页" id="PF3mk_gjf7-AA3woTG8B">
+    <mxGraphModel dx="909" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="o7lmElkaK3zwKq80diOj-3" edge="1" parent="1" source="o7lmElkaK3zwKq80diOj-1" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=none;endFill=0;" target="o7lmElkaK3zwKq80diOj-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-4" connectable="0" parent="o7lmElkaK3zwKq80diOj-3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="数据管理" vertex="1">
+          <mxGeometry relative="1" x="-0.027" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-6" edge="1" parent="1" source="o7lmElkaK3zwKq80diOj-1" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=none;endFill=0;" target="o7lmElkaK3zwKq80diOj-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-7" connectable="0" parent="o7lmElkaK3zwKq80diOj-6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="yjs并发处理" vertex="1">
+          <mxGeometry relative="1" x="-0.0548" y="2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="前端" vertex="1">
+          <mxGeometry height="60" width="120" x="20" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-9" edge="1" parent="1" source="o7lmElkaK3zwKq80diOj-2" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=classic;endFill=1;startArrow=classic;startFill=1;" target="o7lmElkaK3zwKq80diOj-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-10" connectable="0" parent="o7lmElkaK3zwKq80diOj-9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="数据访问" vertex="1">
+          <mxGeometry relative="1" y="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qAXhOjlxTACU27hdtiRC-1" edge="1" parent="1" source="o7lmElkaK3zwKq80diOj-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;startArrow=classic;startFill=1;" target="o7lmElkaK3zwKq80diOj-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qAXhOjlxTACU27hdtiRC-2" connectable="0" parent="qAXhOjlxTACU27hdtiRC-1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="数据管理" vertex="1">
+          <mxGeometry relative="1" y="2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Spring Sever" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Nodejs Sever" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="o7lmElkaK3zwKq80diOj-8" parent="1" style="shape=datastore;whiteSpace=wrap;html=1;" value="MySql" vertex="1">
+          <mxGeometry height="120" width="110" x="670" y="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
