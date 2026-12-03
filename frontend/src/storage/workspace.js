@@ -1,13 +1,29 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
+import { WebsocketProvider } from 'y-websocket'
 import * as Y from 'yjs'
 
 const workspaceName = 'crdt-spreadsheet-workspace-v1'
 
-export function openWorkspace() {
+export function openWorkspace({ onConnectionStatus = () => {} } = {}) {
+  const serverUrl = import.meta.env.VITE_YJS_WEBSOCKET_URL?.trim()
+  const room = import.meta.env.VITE_YJS_ROOM?.trim() || workspaceName
+  const storageName = serverUrl
+    ? `${workspaceName}:${JSON.stringify([serverUrl, room])}`
+    : workspaceName
   const doc = new Y.Doc()
-  const persistence = new IndexeddbPersistence(workspaceName, doc)
-  const channel =
-    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(workspaceName)
+  const persistence = new IndexeddbPersistence(storageName, doc)
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(storageName)
+  const provider = serverUrl
+    ? new WebsocketProvider(serverUrl, room, doc, { disableBc: true, connect: false })
+    : null
+
+  function updateConnectionStatus({ status }) {
+    onConnectionStatus(status)
+  }
+
+  onConnectionStatus(provider ? 'connecting' : 'local')
+  provider?.on('status', updateConnectionStatus)
+  provider?.connect()
 
   function broadcast(update, origin) {
     if (origin !== channel && origin !== persistence) {
@@ -41,6 +57,8 @@ export function openWorkspace() {
     ready,
     close() {
       clearTimeout(timeout)
+      provider?.off('status', updateConnectionStatus)
+      provider?.destroy()
       channel?.close()
       doc.off('update', broadcast)
       doc.destroy()

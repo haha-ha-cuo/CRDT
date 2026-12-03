@@ -16,6 +16,16 @@ const documents = shallowRef([])
 const activeId = ref(null)
 const loading = ref(true)
 const storageError = ref(false)
+const connectionStatus = ref('local')
+const storageDescription = computed(() => {
+  const descriptions = {
+    local: '浏览器本地存储',
+    connecting: '本地已启用 · 正在连接协作服务',
+    connected: '本地已启用 · 已连接协作服务',
+    disconnected: '离线编辑 · 重连后同步',
+  }
+  return descriptions[connectionStatus.value]
+})
 const sidebarCollapsed = ref(false)
 const modalOpen = ref(false)
 const exportError = ref('')
@@ -45,7 +55,11 @@ function refresh() {
 
 onMounted(async () => {
   try {
-    workspace = openWorkspace()
+    workspace = openWorkspace({
+      onConnectionStatus(status) {
+        connectionStatus.value = status
+      },
+    })
     catalog = workspace.doc.getMap('spreadsheets')
     catalog.observe(refresh)
     await workspace.ready
@@ -126,7 +140,7 @@ async function exportSpreadsheet() {
               <document-icon variant="heading" />
               <div>
                 <h1>{{ active.title }}</h1>
-                <p>Excel 表格 · 浏览器本地存储</p>
+                <p>Excel 表格 · {{ storageDescription }}</p>
               </div>
             </div>
             <n-button :loading="exporting" @click="exportSpreadsheet">导出 .xlsx</n-button>

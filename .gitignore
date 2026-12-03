@@ -2,3 +2,5 @@
 .env
 frontend/node_modules/
 frontend/dist/
+nodesever/node_modules/
+nodesever/data/

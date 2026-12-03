@@ -1,0 +1,21 @@
+{
+  "name": "crdt-yjs-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=config.env src/server.js"
+  },
+  "dependencies": {
+    "@y/websocket-server": "0.1.1",
+    "ws": "^8.18.0",
+    "y-leveldb": "^0.2.0",
+    "yjs": "^13.6.33"
+  },
+  "overrides": {
+    "@y/websocket-server": {
+      "ws": "$ws",
+      "y-leveldb": "$y-leveldb"
+    }
+  }
+}
