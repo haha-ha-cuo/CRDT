@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { NModal, NInput, NButton } from 'naive-ui'
 import { FileSpreadsheet, FileText } from '@lucide/vue'
-const props = defineProps({ doc: Object, template: Object })
+const props = defineProps({ doc: Object, template: Object, busy: Boolean })
 const emit = defineEmits(['close', 'submit'])
 const title = ref(
   props.doc?.title ?? ((props.template?.id !== 'blank' && props.template?.title) || '未命名表格'),
@@ -13,6 +13,9 @@ const title = ref(
     :show="true"
     preset="card"
     class="panel"
+    :mask-closable="!busy"
+    :closable="!busy"
+    :close-on-esc="!busy"
     :title="doc ? '重命名' : '新建文档'"
     @update:show="emit('close')"
   >
@@ -25,6 +28,7 @@ const title = ref(
       </div>
       <n-input
         v-model:value="title"
+        :disabled="busy"
         :maxlength="120"
         autofocus
         placeholder="文档名称"
@@ -32,8 +36,8 @@ const title = ref(
         @focus="$event.target.select()"
       />
       <div class="actions">
-        <n-button @click="emit('close')">取消</n-button>
-        <n-button type="primary" attr-type="submit" :disabled="!title.trim()">{{
+        <n-button :disabled="busy" @click="emit('close')">取消</n-button>
+        <n-button type="primary" attr-type="submit" :loading="busy" :disabled="!title.trim()">{{
           doc ? '保存' : '创建表格'
         }}</n-button>
       </div>

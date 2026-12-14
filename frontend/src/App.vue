@@ -1,7 +1,7 @@
 <script setup>
-import { NConfigProvider, NDialogProvider, NMessageProvider, zhCN } from 'naive-ui'
+import { NConfigProvider, NMessageProvider, zhCN } from 'naive-ui'
 import { setLucideProps } from '@lucide/vue'
-import DocumentWorkspace from './components/DocumentWorkspace/DocumentWorkspace.vue'
+import SessionGate from './components/SessionGate/SessionGate.vue'
 
 setLucideProps({ strokeWidth: 1.25 })
 
@@ -25,24 +25,8 @@ const theme = {
 
 <template>
   <n-config-provider :locale="zhCN" :theme-overrides="theme">
-    <n-dialog-provider>
-      <n-message-provider>
-        <Suspense>
-          <DocumentWorkspace />
-          <template #fallback>
-            <div class="loading" role="status">正在验证登录…</div>
-          </template>
-        </Suspense>
-      </n-message-provider>
-    </n-dialog-provider>
+    <n-message-provider>
+      <SessionGate />
+    </n-message-provider>
   </n-config-provider>
 </template>
-
-<style scoped>
-.loading {
-  display: grid;
-  place-items: center;
-  height: 100vh;
-  color: var(--muted);
-}
-</style>

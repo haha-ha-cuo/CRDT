@@ -50,6 +50,13 @@
 .quick {
   margin-bottom: 36px;
 }
+.notice {
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  border-radius: 9px;
+  color: #76501c;
+  background: #fff7e7;
+}
 .section-head {
   justify-content: space-between;
   height: 34px;

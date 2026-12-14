@@ -2,7 +2,7 @@
 
 业务 HTTP 接口统一以 **`/api/{模块名}`** 开头。例如，创建文档用 `POST /api/file`，查询文档用 `GET /api/file/{documentId}`。
 
-Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端已接入 `/api/user`，文档仍使用原有工作区。
+Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端已接入 `/api/user` 和 `/api/file`。表格内容仍由 Yjs 工作区保存。
 
 ## 1. 模块与路径
 
@@ -93,6 +93,8 @@ Content-Type: application/json
 | PUT   | `/api/user/me/password` | 修改密码                            | `currentPassword`、`newPassword`       |
 
 ### 文档管理 `/api/file`
+
+前端登录后分页读取 `all` 和 `trash`，仅对接口返回的文档进行搜索、分类和排序。新建、导入和复制表格使用创建接口返回的 `documentId` 关联内容。打开文档或协作重连时调用详情接口确认当前角色。
 
 | 方法   | 路径                               | 用途                         | 请求字段                                        |
 | ------ | ---------------------------------- | ---------------------------- | ----------------------------------------------- |

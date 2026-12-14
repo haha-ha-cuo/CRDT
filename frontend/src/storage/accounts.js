@@ -1,9 +1,10 @@
-import { shallowRef } from 'vue'
-import { newId, validAccount } from './identity.js'
+import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { validAccount } from './identity.js'
 
 const tokenKey = 'gridly.accessToken'
 
 async function request(path, method, body, token) {
+  const service = path.startsWith('/file') ? '文档' : '账号'
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
@@ -11,7 +12,7 @@ async function request(path, method, body, token) {
   let response
   let result
   try {
-    response = await fetch(`/api/user${path}`, {
+    response = await fetch(`/api${path}`, {
       method,
       headers,
       body: JSON.stringify(body),
@@ -20,10 +21,10 @@ async function request(path, method, body, token) {
     })
     result = await response.json()
   } catch {
-    throw new Error('无法连接账号服务，请稍后重试')
+    throw new Error(`无法连接${service}服务，请稍后重试`)
   }
-  if (!response.ok || result.code !== 0) {
-    const error = new Error(result.message || '账号服务异常，请稍后重试')
+  if (!response.ok || result?.code !== 0) {
+    const error = new Error(result?.message || `${service}服务异常，请稍后重试`)
     error.status = response.status
     throw error
   }
@@ -35,63 +36,106 @@ function checkPassword(password) {
 }
 
 export function useAccount(warn) {
-  const user = shallowRef()
-  let guest
+  const user = shallowRef(null)
+  const unavailable = ref(false)
+  const ready = ref(false)
+  const checking = ref(false)
+  let generation = 0
+  let timer
 
   function setProfile({ userId, account, nickname }) {
-    user.value = { id: `user:${userId}`, userId, account, name: nickname }
+    if (user.value?.userId !== userId || user.value.name !== nickname) {
+      user.value = { id: `user:${userId}`, userId, account, name: nickname }
+    }
+    unavailable.value = false
+  }
+
+  function disconnect() {
+    generation++
+    user.value = null
+    unavailable.value = true
   }
 
   function clearSession() {
+    generation++
     sessionStorage.removeItem(tokenKey)
-    user.value = guest
+    user.value = null
   }
 
-  async function authenticated(path, method, body) {
+  async function call(path, method, body, token) {
+    const version = generation
     try {
-      return await request(path, method, body, sessionStorage.getItem(tokenKey))
+      const data = await request(path, method, body, token)
+      if (version !== generation) throw new Error('登录状态已变化')
+      return data
     } catch (error) {
-      if (error.status === 401) {
-        clearSession()
-        warn('登录已失效，请重新登录')
+      if (version === generation) {
+        if (token && error.status === 401) {
+          clearSession()
+          unavailable.value = false
+          warn('登录已失效，请重新登录')
+        } else if (!error.status || error.status >= 500) {
+          disconnect()
+        }
       }
       throw error
     }
   }
 
-  async function restoreSession() {
+  function authenticated(path, method, body) {
+    const token = sessionStorage.getItem(tokenKey)
+    if (!token || !user.value) throw new Error('请重新登录')
+    return call(path, method, body, token)
+  }
+
+  async function check() {
+    if (checking.value) return
+    checking.value = true
+    const version = generation
     try {
-      let id = localStorage.getItem('gridly.guest')
-      if (!id) {
-        id = `guest:${newId()}`
-        localStorage.setItem('gridly.guest', id)
-      }
-      guest = { id, name: '访客', guest: true }
-      user.value = guest
-      if (!sessionStorage.getItem(tokenKey)) return
-    } catch {
-      user.value = { unavailable: true }
-      return
-    }
-    try {
-      setProfile(await authenticated('/me', 'GET'))
+      const token = sessionStorage.getItem(tokenKey)
+      const profile = await call('/user/me', 'GET', undefined, token)
+      if (version === generation && token) setProfile(profile)
     } catch (error) {
-      if (error.status !== 401) warn('暂时无法验证登录，当前为访客。请稍后刷新重试')
+      if (version !== generation) return
+      // An anonymous request reaches Spring and returns the expected login challenge.
+      if (error.status === 401) {
+        user.value = null
+        unavailable.value = false
+      } else disconnect()
+    } finally {
+      checking.value = false
+      ready.value = true
     }
   }
+
+  onMounted(() => {
+    check()
+    timer = setInterval(check, 8000)
+    window.addEventListener('online', check)
+    window.addEventListener('focus', check)
+    window.addEventListener('offline', disconnect)
+  })
+  onUnmounted(() => {
+    generation++
+    clearInterval(timer)
+    window.removeEventListener('online', check)
+    window.removeEventListener('focus', check)
+    window.removeEventListener('offline', disconnect)
+  })
 
   async function submit(mode, fields) {
     const { password, newPassword } = fields
     const nickname = fields.name.trim()
     if (mode === 'profile') {
       if (!nickname) throw new Error('请输入昵称')
-      setProfile(await authenticated('/me', 'PATCH', { nickname }))
+      setProfile(await authenticated('/user/me', 'PATCH', { nickname }))
       return
     }
     if (mode === 'password') {
       checkPassword(password)
       checkPassword(newPassword)
-      await authenticated('/me/password', 'PUT', { currentPassword: password, newPassword })
+      await authenticated('/user/me/password', 'PUT', { currentPassword: password, newPassword })
       clearSession()
       return
     }
@@ -100,16 +144,17 @@ export function useAccount(warn) {
     if (!validAccount(account)) throw new Error('账号须为 2–64 位，可用字母、数字和 _ . @ -')
     checkPassword(password)
     if (mode === 'register') {
-      return request('/register', 'POST', { account, password, nickname })
+      return call('/user/register', 'POST', { account, password, nickname })
     }
-    const data = await request('/login', 'POST', { account, password })
+    const data = await call('/user/login', 'POST', { account, password })
+    generation++
     sessionStorage.setItem(tokenKey, data.accessToken)
     setProfile(data.user)
   }
 
   async function logout() {
     try {
-      await authenticated('/logout', 'POST')
+      await authenticated('/user/logout', 'POST')
     } catch (error) {
       if (error.status !== 401) warn('已在本页退出，服务器未确认注销')
     } finally {
@@ -117,5 +162,5 @@ export function useAccount(warn) {
     }
   }
 
-  return { user, restoreSession, submit, logout }
+  return { user, ready, unavailable, checking, check, submit, logout, authenticated }
 }

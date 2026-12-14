@@ -117,7 +117,19 @@ function save() {
   cellDraft.value = formulaDraft.value = null
   if (draft !== null) commit(current.value, draft)
 }
-defineExpose({ save })
+function pause() {
+  if (props.readonly || !editing.value) return
+  const value = cellDraft.value ?? formulaDraft.value
+  // Removing the focused input can fire blur. Keep this edit out of the shared document.
+  cellDraft.value = formulaDraft.value = null
+  return { ...active.value, value }
+}
+function resume({ row, col, value }) {
+  if (props.readonly) return
+  active.value = { row, col }
+  edit(value)
+}
+defineExpose({ save, pause, resume })
 function select(row, col, extend = false) {
   save()
   if (extend) end.value = { row, col }

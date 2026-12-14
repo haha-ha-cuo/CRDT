@@ -76,7 +76,13 @@ export function templateData(template) {
 
 export async function importSheet(file) {
   const { read, utils } = await import('@e965/xlsx')
-  const book = read(await file.arrayBuffer(), { sheets: 0, raw: true, sheetRows: rowCount + 1 })
+  // Excel formulas without cached results are returned as stubs.
+  const book = read(await file.arrayBuffer(), {
+    sheets: 0,
+    raw: true,
+    sheetRows: rowCount + 1,
+    sheetStubs: true,
+  })
   const sheet = book.Sheets[book.SheetNames[0]]
   if (!sheet?.['!ref']) throw new Error('工作表为空')
   const { e } = utils.decode_range(sheet['!fullref'] || sheet['!ref'])
@@ -87,7 +93,8 @@ export async function importSheet(file) {
     for (let c = 1; c <= e.c + 1; c++) {
       const key = address(r, c)
       const cell = sheet[key]
-      if (cell) cells.set(key, cell.f ? `=${cell.f}` : String(cell.v ?? ''))
+      if (cell?.f) cells.set(key, `=${cell.f}`)
+      else if (cell && cell.t !== 'z') cells.set(key, String(cell.v ?? ''))
     }
   }
   return { cells }

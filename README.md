@@ -1,12 +1,28 @@
 # CRDT 协作文档
 
-Gridly 是使用 Vue 3、Naive UI 和 Lucide 构建的表格工作台，支持本地编辑，也可连接 Yjs Node Server 进行跨浏览器协作。首次打开空白本地访客工作区时会创建可编辑的示例表格。
+Gridly 是使用 Vue 3、Naive UI 和 Lucide 构建的表格工作台。登录后可管理在线文档，通过 Yjs 和 Node 服务跨浏览器协作。
 
 后端 HTTP 接口统一使用 `/api/{模块名}` 前缀，路径、请求响应和错误码约定见 [API 接口规范](docs/api/API接口规范.md)。
 
+## 日常本机验收
+
+首次使用先按下文初始化 MySQL，在 `frontend/` 和 `nodesever/` 分别执行一次 `npm ci`。之后从仓库根目录打开三个终端，各运行一条命令。无需创建 `.env` 或指定 IP。
+
+| 服务 | 启动命令 | 默认地址 |
+| --- | --- | --- |
+| Spring | `cd crdtsever && ./mvnw spring-boot:run` | `127.0.0.1:8080` |
+| Node | `cd nodesever && npm start` | `localhost:1234` |
+| 前端 | `cd frontend && npm run dev` | `http://127.0.0.1:5173`，端口占用时自动顺延 |
+
+打开 Vite 输出的 Local 地址。要验证两个浏览器之间的协作，可在另一终端再次运行前端命令。两个前端默认连接同一房间。若以前手动设置过 `VITE_YJS_WEBSOCKET_URL` 或 `VITE_YJS_ROOM`，请取消相应覆盖并重启前端。
+
+### 局域网联调
+
+仅在可信局域网内使用测试数据。Spring 继续使用默认启动命令，前端通过 Vite 代理访问 Spring。在 `nodesever/` 运行 `HOST=0.0.0.0 npm start`，在 `frontend/` 运行 `npm run dev -- --host 0.0.0.0`。两端都打开 Vite 输出的同一个 Network 地址。结束后重启这两个服务即可恢复本机默认配置。
+
 ## 启动前端
 
-需要支持 Vite 的 Node.js 版本，例如 Node.js 22.12 或 24 LTS。在仓库根目录运行以下命令，打开 [http://localhost:5173](http://localhost:5173)。
+需要支持 Vite 的 Node.js 版本，例如 Node.js 22.12 或 24 LTS。在仓库根目录运行以下命令，打开终端提示的本机地址。
 
 ```sh
 cd frontend
@@ -14,11 +30,26 @@ npm ci
 npm run dev
 ```
 
-运行 `npm run build` 可生成前端静态文件。访客可直接在浏览器中编辑本地表格。
+运行 `npm run build` 可生成前端静态文件。进入工作台前需要登录。
 
-注册、登录和个人设置需要[启动 Spring 和 MySQL](#启动后端)，无需启动 Node 协作服务。开发时 Vite 将 `/api/user` 转发到 `http://127.0.0.1:8080`。后端地址有变化时可运行 `API_PROXY_TARGET=http://127.0.0.1:8081 npm run dev`。部署静态文件时请使用 HTTPS 并将同源的 `/api/user` 路径反向代理到 Spring。
+账号和文档管理需要[启动 Spring 和 MySQL](#启动后端)。新建、导入和编辑表格还需[启动 Node 协作服务](#启动-yjs-协作服务)。开发时 Vite 将 `/api/user` 和 `/api/file` 转发到 `http://127.0.0.1:8080`。后端地址有变化时可运行 `API_PROXY_TARGET=http://127.0.0.1:8081 npm run dev`。部署静态文件时请使用 HTTPS 并将这两个同源路径反向代理到 Spring。
 
-点击侧栏底部「登录 / 注册」，选择「注册账号」。注册成功后账号会自动填入登录页，输入密码即可登录。登录凭证按标签页保存在 `sessionStorage`，刷新时通过 `GET /api/user/me` 恢复身份。点击昵称可以修改昵称、修改密码或退出登录。改密后所有设备需要重新登录。旧版浏览器账号和名下文档不会自动迁移到同名服务端账号。
+在登录页选择「注册账号」。注册成功后账号会自动填入登录页，输入密码即可登录。登录凭证按标签页保存在 `sessionStorage`，刷新时通过 `GET /api/user/me` 恢复身份。点击昵称可以修改昵称、修改密码或退出登录。改密后所有设备需要重新登录。旧版浏览器账号和名下文档不会自动迁移到同名服务端账号。
+
+## 文档管理
+
+登录后，新建、套用模板、导入和创建副本都会由 Spring 分配文档编号。文档列表、标题、角色和回收站状态保存在 MySQL。所有者可以重命名文档、移到回收站、还原或永久删除。打开「文档地址」时会重新校验权限，复制地址不会给其他账号授权。
+
+单元格、格式和版本历史仍保存在当前 Yjs 工作区，星标保存在浏览器中。跨设备查看内容需要连接同一个协作房间。若只看到文档记录，请切回原浏览器或房间。所有者也可以在当前工作区创建空表，这不会取回其他工作区的内容。
+
+文档列表仅使用 Spring 返回的记录。前端不再创建示例、展示旧版工作区文档或通过本地分享信息授予权限，已有浏览器数据不会自动删除或迁移。
+
+### 断线与恢复
+
+- 页面启动、回到前台、网络恢复时以及每 8 秒检查一次 `GET /api/user/me`。未登录时的 401 表示可以进入登录页。凭证失效时需要重新登录。
+- 检测到 Spring 不可用后隐藏账号和文档，显示「重新连接」。恢复时先验证登录，再重新获取列表或校验当前文档。
+- 只有 Node 不可用时，仍可管理文档列表。新建、导入和编辑需等待协作连接完成同步。重连后重新检查当前文档权限。
+- 编辑中检测到断线时，未提交的单元格输入按账号和文档暂存在当前标签页的 `sessionStorage`。重新获得编辑权限后可按 Enter 确认或按 Esc 取消。关闭标签页会丢失该草稿。
 
 ## 启动 Yjs 协作服务
 
@@ -32,19 +63,11 @@ npm ci
 npm start
 ```
 
-当前前端使用 Node 的本地工作区模式。启用前端协作配置并启动前端（已有 `.env` 时合并配置，不要覆盖）：
+当前前端使用 Node 的本地工作区模式。本机通过 `localhost`、`127.0.0.1` 或 `[::1]` 打开页面时，协作连接统一使用 `localhost:1234`。其他地址使用页面所在主机的 1234 端口。HTTP 使用 `ws`，HTTPS 使用 `wss`。房间默认是 `crdt-spreadsheet-workspace-v1`。需要指定协作地址或房间时，可参考 [frontend/.env.example](frontend/.env.example) 在 `frontend/.env` 设置 `VITE_YJS_WEBSOCKET_URL` 和 `VITE_YJS_ROOM`。修改后重启 Vite，生产构建需重新运行 `npm run build`。
 
-```sh
-cd frontend
-cp .env.example .env
-npm run dev
-```
+**仅在可信环境中联调。** Spring 会校验账号文档的列表和管理操作，但当前 Node 工作区模式仍向房间内所有客户端同步全部表格内容，尚未按文档隔离。请使用测试数据。
 
-`VITE_YJS_WEBSOCKET_URL` 默认示例为 `ws://localhost:1234`，`VITE_YJS_ROOM` 默认是 `crdt-spreadsheet-workspace-v1`。连接同一服务器、同一房间的浏览器同步整个工作区。前端顶部显示连接状态，断线时可继续编辑，重连后合并修改。修改这些环境变量后需要重启 Vite；生产构建需重新运行 `npm run build`。
-
-协作模式下，访客创建的表格默认允许房间成员编辑，登录账号创建的表格默认仅自己可见。可在「分享」中设置成员、链接或房间的只读和编辑权限，三者按此顺序优先匹配。工作区的文档权限目前只在前端生效，Node 仍向房间成员同步全部数据。未启用协作服务时，分享链接仅适用于同一浏览器工作区。
-
-未设置 `VITE_YJS_WEBSOCKET_URL` 时保持原有本地模式。协作模式的 IndexedDB 与原有本地数据隔离，也按服务器地址和房间隔离，避免自动上传原来的本地文档；切回原配置可再次看到对应数据。
+IndexedDB 按协作服务器地址和房间缓存表格内容。打开文档需通过 Spring 权限检查并完成 Node 同步。
 
 `npm start` 自动加载 [Node 配置文件](nodesever/config.env)，默认监听 `localhost:1234`。未设置 Spring 地址和服务密钥时，Node 使用本地 LevelDB 存储整个工作区，不校验身份，仅用于本地联调。
 
@@ -59,7 +82,7 @@ npm run dev
 - 支持复制、粘贴区域，导入 `.xlsx`、`.xls` 或 `.csv` 的第一张工作表（最多 40 行、16 列）。导出 `.xlsx` 时保留单元格内容和公式。
 - 在「版本历史」中手动保存和查看版本，所有者可恢复版本。恢复前会自动备份当前内容和格式。
 - 同一单元格使用 Yjs Map 合并更新：看到旧值后提交的新值覆盖旧值；并发写入按 Yjs 的客户端标识确定保留值，不按本机时间决定。
-- 内容保存在当前浏览器的 IndexedDB。用同一浏览器打开两个相同地址的标签页，可以实时看到对方的修改。开启 Yjs 协作服务后，不同浏览器或设备也可同步同一房间的数据。
+- 同一协作房间内的授权账号可通过 Node 实时同步表格内容。
 
 ## 启动后端
 
@@ -77,7 +100,7 @@ mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/history.sql
 
 Spring 已提供用户管理 `/api/user`、文档元数据和回收站 `/api/file`、成员与分享链接管理 `/api/admin`、版本和协作存储 `/api/history`。保存版本会记录 MySQL 已收到的快照和后续增量。恢复前自动备份，恢复后协作端需要重新加载快照和增量。
 
-当前前端已接入 Spring 用户接口，文档仍使用原有工作区存储。启动 Spring 不会自动导入浏览器或 LevelDB 的内容。Node 在 Spring 模式下定期检查权限与版本恢复状态。
+当前前端已接入 Spring 用户和文档管理接口。启动 Spring 不会自动导入浏览器或 LevelDB 的内容。Node 在 Spring 模式下定期检查权限与版本恢复状态。
 
 联调内部鉴权接口前，在 Spring 进程的环境变量 `CRDT_NODE_SERVICE_TOKEN` 中设置独立的随机服务密钥。未设置时内部鉴权请求一律返回 401，浏览器端接口仍可用。调用方须同时提交服务密钥和用户登录凭证，详见 [API 接口规范](docs/api/API接口规范.md)。不要把服务密钥放入前端配置。
 
@@ -99,4 +122,4 @@ cd crdtsever
 
 在 `crdtsever/` 中执行 `./mvnw spotless:apply` 可格式化全部模块的 Java 源码和测试，`./mvnw spotless:check` 仅检查格式。`./mvnw verify` 会构建、测试并检查格式，可执行 JAR 位于 `src/target/crdtsever-app-*.jar`。
 
-可用 `SERVER_PORT` 修改 HTTP 端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。
+Spring 默认只监听 `127.0.0.1`。可用 `SERVER_ADDRESS` 和 `SERVER_PORT` 修改监听地址和端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。

@@ -1,16 +1,16 @@
 <script setup>
 import { ref, reactive } from 'vue'
-import { NModal, NInput, NButton, useMessage } from 'naive-ui'
+import { NCard, NModal, NInput, NButton, useMessage } from 'naive-ui'
 import { LogOut } from '@lucide/vue'
 
 const props = defineProps({ user: Object, submit: Function, logout: Function })
 const emit = defineEmits(['close'])
 const message = useMessage()
-const mode = ref(props.user.guest ? 'login' : 'profile')
+const mode = ref(props.user ? 'profile' : 'login')
 const title = { login: '登录', register: '注册', profile: '个人设置', password: '修改密码' }
 const fields = reactive({
-  id: props.user.account || '',
-  name: props.user.guest ? '' : props.user.name,
+  id: props.user?.account || '',
+  name: props.user?.name || '',
   password: '',
   newPassword: '',
 })
@@ -51,20 +51,21 @@ async function save(action) {
 </script>
 
 <template>
-  <n-modal
-    :show="true"
-    preset="card"
+  <component
+    :is="user ? NModal : NCard"
+    v-bind="
+      user
+        ? { show: true, preset: 'card', closable: !busy, maskClosable: !busy, closeOnEsc: !busy }
+        : {}
+    "
     class="panel"
     :title="title[mode]"
-    :closable="!busy"
-    :mask-closable="!busy"
-    :close-on-esc="!busy"
     @update:show="emit('close')"
   >
     <form class="stack" @submit.prevent="save(mode)">
       <n-input
         v-model:value="fields.id"
-        :disabled="busy || !user.guest"
+        :disabled="busy || !!user"
         placeholder="账号"
         :input-props="{ autocomplete: 'username', 'aria-label': '账号' }"
         :maxlength="64"
@@ -106,7 +107,7 @@ async function save(action) {
         mode === 'profile' ? '保存' : title[mode]
       }}</n-button>
       <div class="row">
-        <template v-if="user.guest">
+        <template v-if="!user">
           <small class="grow">{{ mode === 'login' ? '还没有账号？' : '已有账号？' }}</small>
           <button
             type="button"
@@ -129,5 +130,11 @@ async function save(action) {
         </template>
       </div>
     </form>
-  </n-modal>
+  </component>
 </template>
+
+<style scoped>
+.panel.n-card {
+  max-width: 100%;
+}
+</style>

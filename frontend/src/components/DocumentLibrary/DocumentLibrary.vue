@@ -30,8 +30,16 @@ import {
 import { templates } from '../../spreadsheet/templates.js'
 import TemplateArt from '../TemplateArt/TemplateArt.vue'
 
-const props = defineProps({ documents: Array, stars: Array, page: String, collapsed: Boolean })
-const emit = defineEmits(['open', 'create', 'import', 'action', 'expand'])
+const props = defineProps({
+  documents: Array,
+  stars: Array,
+  page: String,
+  collapsed: Boolean,
+  synced: Boolean,
+  loading: Boolean,
+  error: String,
+})
+const emit = defineEmits(['open', 'create', 'import', 'action', 'expand', 'reload'])
 const search = ref(null)
 const query = ref('')
 const allTemplates = ref(false)
@@ -75,10 +83,10 @@ function actions(doc) {
       ]
     : [
         own && ['rename', '重命名', Pencil],
-        ['duplicate', '创建副本', Copy],
-        ['share', '分享', Share2],
-        ['versions', '版本历史', History],
-        ['export', '导出 .xlsx', Download],
+        doc.entry && ['duplicate', '创建副本', Copy],
+        ['share', '文档地址', Share2],
+        doc.entry && ['versions', '版本历史', History],
+        doc.entry && ['export', '导出 .xlsx', Download],
         own && ['delete', '移到回收站', Trash2],
       ]
   return options.filter(Boolean).map(([key, label, icon]) => ({
@@ -144,16 +152,25 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
     </label>
     <div class="spacer"></div>
     <slot />
-    <button class="btn" title="导入表格" aria-label="导入表格" @click="emit('import')">
+    <button
+      class="btn"
+      title="导入表格"
+      aria-label="导入表格"
+      :disabled="!synced"
+      @click="emit('import')"
+    >
       <Upload /><span>导入</span>
     </button>
-    <button class="btn dark" aria-label="新建文档" @click="emit('create')">
+    <button class="btn dark" aria-label="新建文档" :disabled="!synced" @click="emit('create')">
       <Plus /><span>新建文档</span>
     </button>
   </header>
   <div class="body-scroll">
     <div class="content">
-      <section v-if="home" class="quick">
+      <p v-if="!synced" class="notice" role="status">
+        协作服务尚未连接，暂时只能管理文档列表。连接恢复后可新建、导入和编辑表格。
+      </p>
+      <section v-else-if="home" class="quick">
         <div class="section-head row">
           <h2>快速开始</h2>
           <button class="row more" @click="allTemplates = true">模板库<ChevronRight /></button>
@@ -194,11 +211,16 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
             </button>
           </div>
         </div>
-        <div v-if="!visible.length" class="empty">
+        <div v-if="error" class="row danger" role="alert">
+          {{ error }}
+          <button class="btn" @click="emit('reload')">重试</button>
+        </div>
+        <div v-if="loading && !visible.length" class="empty" role="status">正在加载文档…</div>
+        <div v-else-if="!visible.length && !error" class="empty">
           <FolderOpen />
           <span>{{ query ? '未找到文档' : trash ? '回收站为空' : '暂无文档' }}</span>
         </div>
-        <div v-else :class="{ tiles: grid }">
+        <div v-else-if="visible.length" :class="{ tiles: grid }">
           <div v-if="!grid" class="columns labels">
             <button class="row" @click="sort('title')">
               文档名称<component
@@ -274,7 +296,13 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
       </section>
     </div>
   </div>
-  <n-modal v-model:show="allTemplates" preset="card" class="panel library-modal" title="模板库">
+  <n-modal
+    v-if="synced"
+    v-model:show="allTemplates"
+    preset="card"
+    class="panel library-modal"
+    title="模板库"
+  >
     <div class="templates">
       <button v-for="t in templates" :key="t.id" class="template" @click="create(t)">
         <div class="art"><TemplateArt :kind="t.id" /></div>

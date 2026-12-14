@@ -1,11 +1,10 @@
 <script setup>
-import { computed, defineAsyncComponent, h, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, h, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { NDropdown, NModal, NSpin, useDialog, useMessage } from 'naive-ui'
 import {
   ArrowLeft,
   CloudCheck,
   CloudOff,
-  HardDrive,
   RefreshCw,
   History,
   Share2,
@@ -21,28 +20,43 @@ import {
 } from '@lucide/vue'
 import { workbookRows } from '../../spreadsheet/cells.js'
 import { importSheet, templateData } from '../../spreadsheet/templates.js'
-import { useAccount } from '../../storage/accounts.js'
 import { useDocuments } from '../../storage/documents.js'
 import DocumentSidebar from '../DocumentSidebar/DocumentSidebar.vue'
 import DocumentLibrary from '../DocumentLibrary/DocumentLibrary.vue'
-import VersionDialog from '../VersionDialog/VersionDialog.vue'
-import ShareDialog from '../ShareDialog/ShareDialog.vue'
-import CreateDocumentDialog from '../CreateDocumentDialog/CreateDocumentDialog.vue'
 
 const AccountDialog = defineAsyncComponent(() => import('../AccountDialog/AccountDialog.vue'))
+const VersionDialog = defineAsyncComponent(() => import('../VersionDialog/VersionDialog.vue'))
+const ShareDialog = defineAsyncComponent(() => import('../ShareDialog/ShareDialog.vue'))
+const CreateDocumentDialog = defineAsyncComponent(
+  () => import('../CreateDocumentDialog/CreateDocumentDialog.vue'),
+)
 const SpreadsheetEditor = defineAsyncComponent(
   () => import('../SpreadsheetEditor/SpreadsheetEditor.vue'),
 )
 const message = useMessage()
-const { user, restoreSession, submit, logout } = useAccount(message.warning)
-await restoreSession()
+const props = defineProps({
+  user: Object,
+  submit: Function,
+  logout: Function,
+  authenticated: Function,
+})
+const user = toRef(props, 'user')
 const {
   documents,
   status,
+  synced,
   cursor,
   online,
   activeId,
   active,
+  opening,
+  openError,
+  fileLoading,
+  fileError,
+  reload,
+  initialize,
+  saveDraft,
+  takeDraft,
   stars,
   loading,
   failed,
@@ -52,7 +66,7 @@ const {
   snapshot,
   restore,
   mutate,
-} = useDocuments(user)
+} = useDocuments(user, props.authenticated)
 const dialog = useDialog()
 const collapsed = ref(false)
 const page = ref('首页')
@@ -70,9 +84,8 @@ const busy = ref(false)
 const connection = computed(
   () =>
     ({
-      local: [HardDrive, '本地工作区'],
       connecting: [RefreshCw, '连接中'],
-      disconnected: [CloudOff, '离线编辑'],
+      disconnected: [CloudOff, '协作服务已断开'],
       connected: [CloudCheck, '已连接协作服务'],
     })[status.value],
 )
@@ -91,9 +104,30 @@ const options = computed(() =>
 watch(activeId, () => {
   modal.value = ''
 })
-watch(user, () => {
-  page.value = '首页'
+function pauseEditor() {
+  const draft = editor.value?.pause()
+  if (draft) saveDraft(activeId.value, draft)
+  dialog.destroyAll()
   modal.value = ''
+}
+watch(synced, (connected) => {
+  if (!connected) pauseEditor()
+})
+watch(
+  editor,
+  (instance) => {
+    if (!instance || active.value?.role === 'view') return
+    const draft = takeDraft(activeId.value)
+    if (draft) {
+      instance.resume(draft)
+      message.info('已恢复断线前的输入，按 Enter 确认或 Esc 取消')
+    }
+  },
+  { flush: 'post' },
+)
+onBeforeUnmount(() => {
+  pauseEditor()
+  document.title = 'Gridly · 协作表格'
 })
 watch(
   () => active.value?.title,
@@ -106,28 +140,46 @@ function open(id) {
   editor.value?.save()
   choose(id)
 }
+function switchPage(next) {
+  page.value = next
+  reload()
+}
 function create(value) {
   template.value = value
   modal.value = 'create'
 }
+async function perform(operation) {
+  if (busy.value) return false
+  busy.value = true
+  try {
+    await operation()
+    return true
+  } catch (e) {
+    if (e.status !== 401) message.error(e.message)
+    return false
+  } finally {
+    busy.value = false
+  }
+}
 function saveTitle(title) {
-  if (modal.value === 'rename') mutate(target.value, 'title', title)
-  else open(add(title, template.value ? templateData(template.value) : {}))
-  modal.value = ''
+  return perform(async () => {
+    if (modal.value === 'rename') await mutate(target.value, 'title', title)
+    else open(await add(title, template.value ? templateData(template.value) : {}))
+    modal.value = ''
+  })
 }
 async function upload(event) {
   const file = event.target.files[0]
   if (!file) return
   event.target.value = ''
-  busy.value = true
-  try {
-    const data = await importSheet(file)
-    open(add(file.name.replace(/\.[^.]+$/, '').slice(0, 120) || '导入表格', data))
-  } catch (e) {
-    message.error(e.message.startsWith('仅支持') ? e.message : '导入失败，请检查表格')
-  } finally {
-    busy.value = false
-  }
+  const account = user.value.id
+  await perform(async () => {
+    const data = await importSheet(file).catch((e) => {
+      throw new Error(e.message.startsWith('仅支持') ? e.message : '导入失败，请检查表格')
+    })
+    if (account !== user.value.id) return
+    open(await add(file.name.replace(/\.[^.]+$/, '').slice(0, 120) || '导入表格', data))
+  })
 }
 async function download(doc) {
   try {
@@ -142,8 +194,9 @@ function action(key, doc = active.value) {
   editor.value?.save()
   if (key === 'star') return star(doc.id)
   if (key === 'export') return download(doc)
-  if (key === 'duplicate') return open(add(`${doc.title.slice(0, 115)} 副本`, doc))
-  if (key === 'restore') return mutate(doc, 'deleted', null)
+  if (key === 'duplicate')
+    return perform(async () => open(await add(`${doc.title.slice(0, 115)} 副本`, doc)))
+  if (key === 'restore') return perform(() => mutate(doc, 'deleted', null))
   if (key === 'delete' || key === 'purge') {
     const text = key === 'delete' ? '移到回收站' : '永久删除'
     dialog.create({
@@ -152,8 +205,10 @@ function action(key, doc = active.value) {
       positiveText: text,
       negativeText: '取消',
       onPositiveClick() {
-        if (activeId.value === doc.id) open(null)
-        mutate(doc, key === 'delete' ? 'deleted' : 'purge', Date.now())
+        return perform(async () => {
+          await mutate(doc, key === 'delete' ? 'deleted' : 'purge', Date.now())
+          if (activeId.value === doc.id) open(null)
+        })
       },
     })
     return
@@ -162,14 +217,14 @@ function action(key, doc = active.value) {
   modal.value = key
 }
 function restoreVersion(version) {
-  if (target.value?.role !== 'owner') return
+  if (!synced.value || target.value?.role !== 'owner') return
   restore(target.value, version)
   revision.value++
   modal.value = ''
   message.success('已恢复版本')
 }
 function saveVersion(name) {
-  if (target.value?.role === 'view') return
+  if (!synced.value || !target.value || target.value.role === 'view') return
   snapshot(target.value, name)
   message.success('版本已保存')
 }
@@ -177,8 +232,8 @@ function saveVersion(name) {
 
 <template>
   <div class="workspace">
-    <div v-if="loading || failed" class="center">
-      <span v-if="failed" role="alert">无法打开本地工作区</span>
+    <div v-if="loading || failed || opening" class="center">
+      <span v-if="failed" role="alert">无法加载表格缓存，请检查浏览器的存储权限</span>
       <n-spin v-else aria-label="加载中" />
     </div>
     <template v-else-if="!activeId">
@@ -187,7 +242,7 @@ function saveVersion(name) {
         :user="user"
         :page="page"
         :pinned="pinned"
-        @page="page = $event"
+        @page="switchPage"
         @open="open"
         @help="modal = 'help'"
         @account="modal = 'account'"
@@ -197,22 +252,57 @@ function saveVersion(name) {
           :key="page + user.id"
           :page="page"
           :collapsed="collapsed"
+          :synced="synced"
+          :loading="fileLoading"
+          :error="fileError"
           :documents="documents"
           :stars="stars"
           @create="create"
           @open="open"
           @action="action"
           @expand="collapsed = false"
+          @reload="reload"
           @import="uploader.click()"
         >
-          <n-spin v-if="busy" :size="18" />
-          <span v-else class="connection" :title="connection[1]" :aria-label="connection[1]"
+          <n-spin v-if="busy || fileLoading" :size="18" />
+          <button
+            v-else
+            class="icon-btn"
+            title="刷新文档列表"
+            aria-label="刷新文档列表"
+            @click="reload"
+          >
+            <RefreshCw />
+          </button>
+          <span class="connection" :title="connection[1]" :aria-label="connection[1]"
             ><component :is="connection[0]"
           /></span>
         </DocumentLibrary>
         <input ref="uploader" type="file" hidden accept=".xlsx,.xls,.csv" @change="upload" />
       </main>
     </template>
+    <div v-else-if="openError" class="center">
+      <p role="alert">{{ openError }}</p>
+      <div class="row">
+        <button class="btn" @click="choose(activeId, true)">重试</button>
+        <button class="btn" @click="open(null)">返回工作台</button>
+      </div>
+    </div>
+    <div v-else-if="active && (!synced || !active.entry)" class="center">
+      <h3>{{ active.title }}</h3>
+      <p v-if="!synced">
+        {{
+          status === 'disconnected' ? '协作服务已断开，重连后将重新验证权限' : '正在同步表格内容…'
+        }}
+      </p>
+      <template v-else>
+        <p>当前工作区没有这份表格的内容。请切回创建它的浏览器或协作房间。</p>
+        <button v-if="active.role === 'owner'" class="btn" @click="initialize(active)">
+          在此工作区创建空表
+        </button>
+      </template>
+      <button class="btn" @click="open(null)">返回工作台</button>
+    </div>
     <main v-else-if="active">
       <header class="editor-head row">
         <button class="icon-btn" title="返回工作台" aria-label="返回工作台" @click="open(null)">
@@ -246,7 +336,7 @@ function saveVersion(name) {
         <button class="icon-btn" title="版本历史" aria-label="版本历史" @click="action('versions')">
           <History />
         </button>
-        <button class="btn dark" @click="action('share')"><Share2 />分享</button>
+        <button class="btn dark" @click="action('share')"><Share2 />文档地址</button>
         <n-dropdown
           :options="options"
           trigger="click"
@@ -267,7 +357,7 @@ function saveVersion(name) {
       />
     </main>
     <div v-else class="center">
-      <p>{{ status === 'connecting' ? '连接中' : '文档不存在或无权访问' }}</p>
+      <p>文档不存在或无权访问</p>
       <button class="btn" @click="open(null)">返回工作台</button>
     </div>
   </div>
@@ -282,17 +372,11 @@ function saveVersion(name) {
     v-if="modal === 'create' || (modal === 'rename' && target)"
     :doc="modal === 'rename' ? target : null"
     :template="template"
+    :busy="busy"
     @submit="saveTitle"
     @close="modal = ''"
   />
-  <ShareDialog
-    v-if="modal === 'share' && target"
-    :doc="target"
-    :user="user"
-    :remote="status !== 'local'"
-    @change="(key, value) => mutate(target, key, value)"
-    @close="modal = ''"
-  />
+  <ShareDialog v-if="modal === 'share' && target" :doc="target" @close="modal = ''" />
   <VersionDialog
     v-if="modal === 'versions' && target"
     :doc="target"

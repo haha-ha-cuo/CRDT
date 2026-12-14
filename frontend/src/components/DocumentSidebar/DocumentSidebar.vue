@@ -74,8 +74,7 @@ const pages = [
         </g>
       </svg>
       <span class="grow truncate">{{ user.name }}</span>
-      <span v-if="user.guest" class="login">登录 / 注册</span>
-      <ChevronsUpDown v-else />
+      <ChevronsUpDown />
     </button>
   </aside>
 </template>
@@ -178,10 +177,5 @@ h3 {
   height: 34px;
   flex: none;
   border-radius: 50%;
-}
-.login {
-  font-size: 12px;
-  color: #60646b;
-  font-weight: 400;
 }
 </style>
