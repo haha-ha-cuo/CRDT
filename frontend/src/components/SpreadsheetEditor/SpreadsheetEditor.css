@@ -4,6 +4,15 @@
   flex: 1;
   min-height: 0;
 }
+.clipboard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 .toolbar {
   min-height: 48px;
   overflow-x: auto;
@@ -65,6 +74,9 @@
 }
 .formula-bar:focus-within {
   box-shadow: inset 0 -1px var(--blue);
+}
+.formula-bar small {
+  padding-right: 16px;
 }
 .find-bar {
   padding: 3px 16px;
@@ -150,7 +162,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.grid td:is(.found, .selected, .peer, .current)::after {
+.grid td:is(.found, .selected, .peer, .current, .preview)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -160,7 +172,11 @@
   background: #ffcc3840;
 }
 .selected::after {
-  background: #4169fa12;
+  background: #4169fa24;
+}
+.preview::after {
+  background: #18a07324;
+  box-shadow: inset 0 0 0 1px #18a07380;
 }
 .peer::after {
   box-shadow: inset 0 0 0 2px #e59a27;
@@ -171,17 +187,24 @@
   background: transparent;
   z-index: 1;
 }
-.current::before {
-  content: '';
+.fill-handle {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid white;
+  right: -4px;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  cursor: crosshair;
+  border: 1px solid #fff;
   background: var(--blue);
   z-index: 2;
-  pointer-events: none;
+}
+.fill-handle:hover {
+  background: #2441bf;
+}
+.stats {
+  color: #354367;
+  font-variant-numeric: tabular-nums;
+  margin-right: 12px;
 }
 .cell-editor {
   background: white;

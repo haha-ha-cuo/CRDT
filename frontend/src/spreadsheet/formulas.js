@@ -1,7 +1,59 @@
 import FormulaParser from 'fast-formula-parser'
+import lexer from 'fast-formula-parser/grammar/lexing.js'
 import { address, columnCount, formulaFor, literal, rowCount, worksheetName } from './cells.js'
 
-const { FormulaError } = FormulaParser
+const { FormulaError, FormulaHelpers, Types, Address } = FormulaParser
+
+function extreme(compare) {
+  return (...args) => {
+    let result
+    FormulaHelpers.flattenParams(args, Types.NUMBER, true, (value) => {
+      if (value instanceof FormulaError) throw value
+      if (typeof value === 'number') result = result === undefined ? value : compare(result, value)
+    })
+    return result ?? 0
+  }
+}
+
+const functions = { MAX: extreme(Math.max), MIN: extreme(Math.min) }
+
+export function shiftFormula(raw, rowOffset, colOffset) {
+  if (!formulaFor(raw)) return raw
+  let tokens
+  try {
+    tokens = lexer.lex(raw).tokens
+  } catch {
+    return raw
+  }
+  let result = ''
+  let start = 0
+  for (const token of tokens) {
+    if (token.tokenType !== lexer.tokenVocabulary.Cell) continue
+    const [, fixedCol, label, fixedRow, number] = token.image.match(/^(\$?)([a-z]+)(\$?)(\d+)$/i)
+    const col = Address.columnNameToNumber(label.toUpperCase()) + (fixedCol ? 0 : colOffset)
+    const row = Number(number) + (fixedRow ? 0 : rowOffset)
+    result += raw.slice(start, token.startOffset)
+    result +=
+      col < 1 || row < 1 || col > FormulaParser.MAX_COLUMN || row > FormulaParser.MAX_ROW
+        ? '#REF!'
+        : `${fixedCol}${Address.columnNumberToName(col)}${fixedRow}${row}`
+    start = token.endOffset + 1
+  }
+  return result + raw.slice(start)
+}
+
+export function referenceSlot(value, start, end) {
+  if (!value.startsWith('=')) return null
+  if (start === end && /\(\s*\)$/.test(value.slice(0, start))) {
+    start--
+    end--
+  }
+  const before = value.slice(0, start)
+  const after = value.slice(end)
+  if (!/[=(,+\-*/^&<>]\s*$/.test(before) || !/^\s*([),+\-*/^&<>]|$)/.test(after)) return null
+  if ((before.match(/"/g)?.length || 0) % 2) return null
+  return { before, after: !after && /^=\w+\([^()]*$/.test(before) ? ')' : after }
+}
 
 export function calculate(cells, formats) {
   const results = new Map()
@@ -33,6 +85,7 @@ export function calculate(cells, formats) {
     try {
       // Each active formula needs its own parser while resolving cell references.
       parsers[depth] ??= new FormulaParser({
+        functions,
         onCell: cellValue,
         onRange: rangeValues,
       })
