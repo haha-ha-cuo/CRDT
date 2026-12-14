@@ -8,8 +8,10 @@
   },
   "dependencies": {
     "@y/websocket-server": "0.1.1",
+    "lib0": "^0.2.120",
     "ws": "^8.18.0",
     "y-leveldb": "^0.2.0",
+    "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
   },
   "overrides": {

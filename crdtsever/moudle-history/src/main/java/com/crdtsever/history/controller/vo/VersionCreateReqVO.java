@@ -1,3 +1,12 @@
 package com.crdtsever.history.controller.vo;
 
-public record VersionCreateReqVO(String name) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class VersionCreateReqVO {
+    private String name;
+}

@@ -1,3 +1,15 @@
 package com.crdtsever.user.controller.vo;
 
-public record UserUpdateReqVO(String nickname, String email, String phone) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class UserUpdateReqVO {
+    private String nickname;
+    @ToString.Exclude private String email;
+    @ToString.Exclude private String phone;
+}

@@ -16,28 +16,40 @@ public final class AdminConvert {
     private AdminConvert() {}
 
     public static Member toMember(MemberProfileDO row) {
-        var member = row.member();
-        return new Member(member.userId(), row.account(), row.nickname(), member.role(), member.joinedAt());
+        var member = row.getMember();
+        return new Member(
+                member.getUserId(),
+                row.getAccount(),
+                row.getNickname(),
+                member.getRole(),
+                member.getJoinedAt());
     }
 
     public static MemberRespVO toResponse(Member member) {
-        return new MemberRespVO(member.userId(), member.account(), member.nickname(), member.role(), member.joinedAt());
+        return new MemberRespVO(
+                member.getUserId(),
+                member.getAccount(),
+                member.getNickname(),
+                member.getRole(),
+                member.getJoinedAt());
     }
 
     public static MemberPageRespVO toResponse(MemberPage page) {
-        var items = page.items().stream().map(AdminConvert::toResponse).toList();
-        return new MemberPageRespVO(items, page.total(), page.page(), page.pageSize());
+        var items = page.getItems().stream().map(AdminConvert::toResponse).toList();
+        return new MemberPageRespVO(items, page.getTotal(), page.getPage(), page.getPageSize());
     }
 
     public static ShareLinkRespVO toResponse(ShareLink link) {
-        return new ShareLinkRespVO(link.linkId(), link.token(), link.role(), link.expiresAt());
+        return new ShareLinkRespVO(
+                link.getLinkId(), link.getToken(), link.getRole(), link.getExpiresAt());
     }
 
     public static DocumentGrantRespVO toResponse(DocumentGrant grant) {
-        return new DocumentGrantRespVO(grant.documentToken(), grant.role(), grant.expiresAt());
+        return new DocumentGrantRespVO(
+                grant.getDocumentToken(), grant.getRole(), grant.getExpiresAt());
     }
 
     public static AccessDecisionRespVO toResponse(AccessDecision decision) {
-        return new AccessDecisionRespVO(decision.userId(), decision.role());
+        return new AccessDecisionRespVO(decision.getUserId(), decision.getRole());
     }
 }

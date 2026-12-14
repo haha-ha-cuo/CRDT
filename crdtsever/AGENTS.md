@@ -63,7 +63,8 @@ CRDT/
 | `convert` | 显式转换 DO、业务结果与响应 VO。禁止在响应中暴露密码哈希、凭证摘要和服务密钥。 |
 | `config` | 按需绑定运行参数和注册 Spring Bean，具体规则见下节。 |
 
-- VO、DTO 和只读 JDBC 查询结果优先使用 Java `record`。需要修改属性或框架要求无参构造器时使用普通类。避免记录包含密码、令牌或密钥的对象全文。
+- VO、DTO、DO 和 JDBC 查询结果统一使用普通 `class`、私有字段和 Lombok `@Data`，配合 `@NoArgsConstructor`、`@AllArgsConstructor` 提供无参和全参构造器。使用标准 getter 和 setter 访问属性。调整字段顺序时同步核对全参构造器的调用方。
+- 密码、密码哈希、令牌、凭证摘要、服务密钥和文档内容等字段使用 `@ToString.Exclude`。避免记录包含敏感数据的对象全文。
 - 所有引用必须有真实声明和实现。跨模块引入接口时检查 Maven 依赖方向、Java 导入路径和 Spring Bean 注入，避免循环依赖。移动类型后同步修改所有引用。
 - 已实现的包移除仅用于占位的 `package-info.java`。没有实际用途的目录无需创建。
 
@@ -95,7 +96,7 @@ CRDT/
 
 ## 修改与验证
 
-- 每轮改动后，按模块现有风格格式化修改的文件，并审查差异，重点检查功能回归、异常处理和配置一致性。
+- 每轮修改 Java 代码后，在 `crdtsever/` 中运行 `./mvnw spotless:apply`，并审查差异，重点检查功能回归、异常处理和配置一致性。`verify` 阶段自动执行 Spotless 格式检查。
 - 启动步骤或默认配置发生变化时，同步更新仓库根目录的 `README.md`。
 - 后端代码或构建配置改动后，在 `crdtsever/` 中运行 `./mvnw verify`，并在交付时说明验证结果。
 - 移动包、重命名类型或调整模块依赖时运行 `./mvnw clean verify`，排除旧编译产物干扰。

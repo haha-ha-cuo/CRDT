@@ -1,5 +1,14 @@
 package com.crdtsever.admin.controller.vo;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record ShareLinkCreateReqVO(String role, Instant expiresAt) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ShareLinkCreateReqVO {
+    private String role;
+    private Instant expiresAt;
+}

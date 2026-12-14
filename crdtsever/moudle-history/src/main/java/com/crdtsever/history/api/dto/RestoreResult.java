@@ -1,3 +1,14 @@
 package com.crdtsever.history.api.dto;
 
-public record RestoreResult(String backupVersionId, long generation, long latestSeq) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RestoreResult {
+    private String backupVersionId;
+    private long generation;
+    private long latestSeq;
+}

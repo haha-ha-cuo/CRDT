@@ -1,3 +1,15 @@
 package com.crdtsever.user.repository.dataobject;
 
-public record UserSessionDO(String userId, String tokenDigest, long expiresAt) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class UserSessionDO {
+    private String userId;
+    @ToString.Exclude private String tokenDigest;
+    private long expiresAt;
+}

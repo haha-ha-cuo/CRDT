@@ -1,5 +1,16 @@
 package com.crdtsever.admin.api.dto;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
-public record DocumentGrant(String documentToken, String role, Instant expiresAt) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentGrant {
+    @ToString.Exclude private String documentToken;
+    private String role;
+    private Instant expiresAt;
+}

@@ -9,7 +9,10 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 public class UserConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new Pbkdf2PasswordEncoder("", 16, 600_000,
+        return new Pbkdf2PasswordEncoder(
+                "",
+                16,
+                600_000,
                 Pbkdf2PasswordEncoder.SecretKeyFactoryAlgorithm.PBKDF2WithHmacSHA256);
     }
 }

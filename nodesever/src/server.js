@@ -1,17 +1,25 @@
 import http from 'node:http'
-import { host, port } from './config/server.js'
+import { host, port, springUrl } from './config/server.js'
 import { healthCheck } from './common/health.js'
 import { startCollaboration } from './moudle-collaboration/api/index.js'
-import { closeStorage } from './moudle-spreadsheet/api/index.js'
+import { getDocumentState } from './moudle-spreadsheet/api/index.js'
 
-const server = http.createServer(healthCheck)
-const stopCollaboration = startCollaboration(server)
+const server = http.createServer((request, response) => {
+  if (springUrl && request.method === 'GET' && request.url.startsWith('/documents/')) {
+    return getDocumentState(request, response)
+  }
+  if (request.url === '/' || request.url === '/health') return healthCheck(request, response)
+  response.writeHead(404)
+  response.end()
+})
+const stopCollaboration = await startCollaboration(server)
 server.on('error', (error) => {
   console.error('Yjs server failed:', error.message)
   process.exit(1)
 })
 server.listen(port, host, () => {
-  console.log(`Yjs server listening on ${host}:${port}`)
+  const mode = springUrl ? 'Spring' : 'local'
+  console.log(`Yjs server listening on ${host}:${port} (${mode})`)
 })
 
 let stopping = false
@@ -21,10 +29,9 @@ async function stop() {
   server.close()
   try {
     await stopCollaboration()
-    await closeStorage()
     process.exit(0)
   } catch (error) {
-    console.error('Failed to close Yjs persistence:', error)
+    console.error('Failed to close Yjs persistence:', error.message)
     process.exit(1)
   }
 }

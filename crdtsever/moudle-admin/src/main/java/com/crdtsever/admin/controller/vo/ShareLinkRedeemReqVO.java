@@ -1,3 +1,13 @@
 package com.crdtsever.admin.controller.vo;
 
-public record ShareLinkRedeemReqVO(String token) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ShareLinkRedeemReqVO {
+    @ToString.Exclude private String token;
+}

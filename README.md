@@ -20,7 +20,7 @@ npm run dev
 
 ## 启动 Yjs 协作服务
 
-按 [B/S 架构图](docs/image/B-S架构图.png)，前端通过 WebSocket 连接 `nodesever/` 交换 Yjs 更新，Spring Boot 负责业务 HTTP 接口和 MySQL 数据访问。Yjs 在浏览器和 Node 服务两端合并更新。
+按 [B/S 架构图](docs/image/B-S架构图.png)，前端通过 WebSocket 连接 `nodesever/` （蹩脚的英语）交换 Yjs 更新，Spring Boot 负责业务 HTTP 接口和 MySQL 数据访问。Yjs 在浏览器和 Node 服务两端合并更新。
 
 在单独的终端运行：
 
@@ -30,7 +30,7 @@ npm ci
 npm start
 ```
 
-再启用前端协作配置并启动前端（已有 `.env` 时合并配置，不要覆盖）：
+当前前端使用 Node 的本地工作区模式。启用前端协作配置并启动前端（已有 `.env` 时合并配置，不要覆盖）：
 
 ```sh
 cd frontend
@@ -44,7 +44,9 @@ npm run dev
 
 未设置 `VITE_YJS_WEBSOCKET_URL` 时保持原有本地模式。协作模式的 IndexedDB 与原有本地数据隔离，也按服务器地址和房间隔离，避免自动上传原来的本地文档；切回原配置可再次看到对应数据。
 
-当前服务用于本地联调，尚未接入 Spring 权限校验或 MySQL 文档增量存储。`npm start` 自动加载 [Node 配置文件](nodesever/config.env)，默认监听 `localhost:1234`，LevelDB 数据保存在 `nodesever/data/`；外部同名环境变量可覆盖文件配置。部署、配置及后续接口边界见 [Node 服务说明](nodesever/README.md)。
+`npm start` 自动加载 [Node 配置文件](nodesever/config.env)，默认监听 `localhost:1234`。未设置 Spring 地址和服务密钥时，Node 使用本地 LevelDB 存储整个工作区，不校验身份，仅用于本地联调。
+
+**按文档协作**需要先按下方步骤执行四个 SQL 文件并启动 Spring。在两个服务进程中设置同一个 `CRDT_NODE_SERVICE_TOKEN`，然后在 `nodesever/` 中运行 `SPRING_BASE_URL=http://127.0.0.1:8080 npm start`。Node 会按文档鉴权，通过 Spring 存取增量和快照。前端尚未切换到按文档连接，不能直接把当前工作区地址指向此模式。连接示例和恢复流程见 [Node 服务说明](nodesever/README.md)。
 
 ## 表格
 
@@ -72,7 +74,7 @@ mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/history.sql
 
 Spring 已提供用户管理 `/api/user`、文档元数据和回收站 `/api/file`、成员与分享链接管理 `/api/admin`、版本和协作存储 `/api/history`。保存版本会记录 MySQL 已收到的快照和后续增量。恢复前自动备份，恢复后协作端需要重新加载快照和增量。
 
-当前前端仍使用本机账号和原有文档存储，Node 仍使用 LevelDB，尚未调用 Spring 的鉴权与历史接口。启动 Spring 不会自动导入浏览器或 LevelDB 的内容，也不会更新已有的 WebSocket 房间。
+当前前端仍使用本机账号和原有文档存储。启动 Spring 不会自动导入浏览器或 LevelDB 的内容。Node 在 Spring 模式下定期检查权限与版本恢复状态。
 
 联调内部鉴权接口前，在 Spring 进程的环境变量 `CRDT_NODE_SERVICE_TOKEN` 中设置独立的随机服务密钥。未设置时内部鉴权请求一律返回 401，浏览器端接口仍可用。调用方须同时提交服务密钥和用户登录凭证，详见 [API 接口规范](docs/api/API接口规范.md)。不要把服务密钥放入前端配置。
 
@@ -90,6 +92,8 @@ cd crdtsever
 ./mvnw spring-boot:run
 ```
 
-在 `crdtsever/` 中执行 `./mvnw verify` 可构建并测试全部模块，可执行 JAR 位于 `src/target/crdtsever-app-*.jar`。
+后端数据对象使用 Lombok `@Data`，父 POM 已配置编译期依赖和注解处理器。Java 代码由 Spotless 使用 Google Java Format 的 AOSP 风格统一格式化，采用四个空格缩进。
+
+在 `crdtsever/` 中执行 `./mvnw spotless:apply` 可格式化全部模块的 Java 源码和测试，`./mvnw spotless:check` 仅检查格式。`./mvnw verify` 会构建、测试并检查格式，可执行 JAR 位于 `src/target/crdtsever-app-*.jar`。
 
 可用 `SERVER_PORT` 修改 HTTP 端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。

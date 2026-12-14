@@ -1,8 +1,15 @@
 package com.crdtsever.history.api.dto;
 
-public record HistoryAccess(String documentId, String userId, String documentToken) {
-    @Override
-    public String toString() {
-        return "HistoryAccess[documentId=" + documentId + ", userId=" + userId + "]";
-    }
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class HistoryAccess {
+    private String documentId;
+    private String userId;
+    @ToString.Exclude private String documentToken;
 }

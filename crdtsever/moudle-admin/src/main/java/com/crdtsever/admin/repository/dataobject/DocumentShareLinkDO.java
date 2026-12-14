@@ -1,4 +1,18 @@
 package com.crdtsever.admin.repository.dataobject;
 
-public record DocumentShareLinkDO(String linkId, String documentId, String creatorId, String tokenDigest,
-                                  String role, Long expiresAt) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentShareLinkDO {
+    private String linkId;
+    private String documentId;
+    private String creatorId;
+    @ToString.Exclude private String tokenDigest;
+    private String role;
+    private Long expiresAt;
+}

@@ -11,8 +11,13 @@ public interface HistoryService extends HistoryApi {
 
     RestoreResult restore(HistoryAccess access, String versionId);
 
-    long append(HistoryAccess access, String updateId, String userId, byte[] update, long generation);
+    long append(
+            HistoryAccess access, String updateId, String userId, byte[] update, long generation);
 
-    SnapshotHead snapshot(HistoryAccess access, Long throughSeq, Integer encodingVersion, byte[] snapshot,
-                          long generation);
+    SnapshotHead snapshot(
+            HistoryAccess access,
+            Long throughSeq,
+            Integer encodingVersion,
+            byte[] snapshot,
+            long generation);
 }

@@ -1,5 +1,17 @@
 package com.crdtsever.admin.api.dto;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
-public record ShareLink(String linkId, String token, String role, Instant expiresAt) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ShareLink {
+    private String linkId;
+    @ToString.Exclude private String token;
+    private String role;
+    private Instant expiresAt;
+}

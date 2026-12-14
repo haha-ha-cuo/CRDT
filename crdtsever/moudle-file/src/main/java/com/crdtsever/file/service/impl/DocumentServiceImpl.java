@@ -1,5 +1,7 @@
 package com.crdtsever.file.service.impl;
 
+import static org.springframework.http.HttpStatus.*;
+
 import com.crdtsever.file.api.ShareAccess;
 import com.crdtsever.file.api.dto.DocumentInfo;
 import com.crdtsever.file.api.dto.DocumentPage;
@@ -8,14 +10,11 @@ import com.crdtsever.file.repository.DocumentRepository;
 import com.crdtsever.file.repository.dataobject.DocumentAccessDO;
 import com.crdtsever.file.repository.dataobject.DocumentDO;
 import com.crdtsever.file.service.DocumentService;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.Set;
-import java.util.UUID;
-
-import static org.springframework.http.HttpStatus.*;
 
 @Service
 public class DocumentServiceImpl implements DocumentService {
@@ -64,12 +63,18 @@ public class DocumentServiceImpl implements DocumentService {
         return active(documentId, userId, documentToken, true);
     }
 
-    private DocumentInfo active(String documentId, String userId, String documentToken, boolean lock) {
-        DocumentAccessDO row = documents.find(documentId, userId, lock)
-                .filter(item -> item.document().deletedAt() == null)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "文档不存在"));
-        String role = row.role() != null ? row.role() : shares.requireRole(documentId, userId, documentToken);
-        return DocumentConvert.toInfo(row.document(), role);
+    private DocumentInfo active(
+            String documentId, String userId, String documentToken, boolean lock) {
+        DocumentAccessDO row =
+                documents
+                        .find(documentId, userId, lock)
+                        .filter(item -> item.getDocument().getDeletedAt() == null)
+                        .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "文档不存在"));
+        String role =
+                row.getRole() != null
+                        ? row.getRole()
+                        : shares.requireRole(documentId, userId, documentToken);
+        return DocumentConvert.toInfo(row.getDocument(), role);
     }
 
     @Override
@@ -108,13 +113,15 @@ public class DocumentServiceImpl implements DocumentService {
     }
 
     private void requireOwner(String id, String userId, boolean inTrash) {
-        DocumentDO doc = documents.find(id, userId, true)
-                .map(DocumentAccessDO::document)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "文档不存在"));
-        if (!doc.ownerId().equals(userId)) {
+        DocumentDO doc =
+                documents
+                        .find(id, userId, true)
+                        .map(DocumentAccessDO::getDocument)
+                        .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "文档不存在"));
+        if (!doc.getOwnerId().equals(userId)) {
             throw new ResponseStatusException(FORBIDDEN, "仅文档所有者可操作");
         }
-        if ((doc.deletedAt() != null) != inTrash) {
+        if ((doc.getDeletedAt() != null) != inTrash) {
             throw new ResponseStatusException(CONFLICT, inTrash ? "文档不在回收站" : "文档已在回收站");
         }
     }

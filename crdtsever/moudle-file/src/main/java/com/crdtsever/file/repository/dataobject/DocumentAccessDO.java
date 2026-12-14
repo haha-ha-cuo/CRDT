@@ -1,3 +1,13 @@
 package com.crdtsever.file.repository.dataobject;
 
-public record DocumentAccessDO(DocumentDO document, String role) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentAccessDO {
+    private DocumentDO document;
+    private String role;
+}

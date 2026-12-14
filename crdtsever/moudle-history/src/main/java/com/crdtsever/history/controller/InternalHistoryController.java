@@ -20,7 +20,8 @@ public class InternalHistoryController {
     private final UserIdentity identity;
     private final HistoryService history;
 
-    public InternalHistoryController(AdminApi admin, UserIdentity identity, HistoryService history) {
+    public InternalHistoryController(
+            AdminApi admin, UserIdentity identity, HistoryService history) {
         this.admin = admin;
         this.identity = identity;
         this.history = history;
@@ -32,24 +33,39 @@ public class InternalHistoryController {
     }
 
     @PostMapping("/snapshots")
-    SnapshotHeadRespVO snapshot(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
-                                @RequestBody SnapshotReqVO body) {
-        return HistoryConvert.toResponse(history.snapshot(access(documentId, headers), body.throughSeq(),
-                body.encodingVersion(), HistoryConvert.decode(body.snapshot()),
-                body.generation() == null ? 0 : body.generation()));
+    SnapshotHeadRespVO snapshot(
+            @PathVariable String documentId,
+            @RequestHeader HttpHeaders headers,
+            @RequestBody SnapshotReqVO body) {
+        return HistoryConvert.toResponse(
+                history.snapshot(
+                        access(documentId, headers),
+                        body.getThroughSeq(),
+                        body.getEncodingVersion(),
+                        HistoryConvert.decode(body.getSnapshot()),
+                        body.getGeneration() == null ? 0 : body.getGeneration()));
     }
 
     @GetMapping("/updates")
-    UpdateBatchRespVO updates(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
-                              @RequestParam(defaultValue = "0") long afterSeq) {
+    UpdateBatchRespVO updates(
+            @PathVariable String documentId,
+            @RequestHeader HttpHeaders headers,
+            @RequestParam(defaultValue = "0") long afterSeq) {
         return HistoryConvert.toResponse(history.updates(access(documentId, headers), afterSeq));
     }
 
     @PostMapping("/updates")
-    UpdateAckRespVO append(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
-                           @RequestBody UpdateReqVO body) {
-        long seq = history.append(access(documentId, headers), body.updateId(), body.userId(),
-                HistoryConvert.decode(body.update()), body.generation() == null ? 0 : body.generation());
+    UpdateAckRespVO append(
+            @PathVariable String documentId,
+            @RequestHeader HttpHeaders headers,
+            @RequestBody UpdateReqVO body) {
+        long seq =
+                history.append(
+                        access(documentId, headers),
+                        body.getUpdateId(),
+                        body.getUserId(),
+                        HistoryConvert.decode(body.getUpdate()),
+                        body.getGeneration() == null ? 0 : body.getGeneration());
         return new UpdateAckRespVO(seq);
     }
 

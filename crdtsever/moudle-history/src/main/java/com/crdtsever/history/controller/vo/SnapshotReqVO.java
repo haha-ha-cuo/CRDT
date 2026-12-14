@@ -1,3 +1,16 @@
 package com.crdtsever.history.controller.vo;
 
-public record SnapshotReqVO(Long throughSeq, Integer encodingVersion, String snapshot, Long generation) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class SnapshotReqVO {
+    private Long throughSeq;
+    private Integer encodingVersion;
+    @ToString.Exclude private String snapshot;
+    private Long generation;
+}

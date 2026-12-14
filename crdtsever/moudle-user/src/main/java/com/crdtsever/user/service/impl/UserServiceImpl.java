@@ -1,5 +1,7 @@
 package com.crdtsever.user.service.impl;
 
+import static org.springframework.http.HttpStatus.*;
+
 import com.crdtsever.user.api.dto.UserLogin;
 import com.crdtsever.user.api.dto.UserProfile;
 import com.crdtsever.user.config.UserProperties;
@@ -7,12 +9,6 @@ import com.crdtsever.user.convert.UserConvert;
 import com.crdtsever.user.repository.UserRepository;
 import com.crdtsever.user.repository.dataobject.UserSessionDO;
 import com.crdtsever.user.service.UserService;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,8 +17,11 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
-
-import static org.springframework.http.HttpStatus.*;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -31,7 +30,8 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwords;
     private final UserProperties properties;
 
-    public UserServiceImpl(UserRepository users, PasswordEncoder passwords, UserProperties properties) {
+    public UserServiceImpl(
+            UserRepository users, PasswordEncoder passwords, UserProperties properties) {
         this.users = users;
         this.passwords = passwords;
         this.properties = properties;
@@ -58,17 +58,20 @@ public class UserServiceImpl implements UserService {
     public UserLogin login(String account, String password) {
         checkPassword(password);
         var credentials = users.lockAccount(normalize(account));
-        if (credentials == null || !passwords.matches(password, credentials.passwordHash())) {
+        if (credentials == null || !passwords.matches(password, credentials.getPasswordHash())) {
             throw new ResponseStatusException(UNAUTHORIZED, "账号或密码错误");
         }
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = HexFormat.of().formatHex(bytes);
         Instant now = Instant.now();
-        UserSessionDO session = new UserSessionDO(credentials.userId(), digest(token),
-                now.plus(properties.tokenTtl()).toEpochMilli());
+        UserSessionDO session =
+                new UserSessionDO(
+                        credentials.getUserId(),
+                        digest(token),
+                        now.plus(properties.getTokenTtl()).toEpochMilli());
         users.startSession(session, now.toEpochMilli());
-        return new UserLogin(token, UserConvert.toProfile(users.profile(credentials.userId())));
+        return new UserLogin(token, UserConvert.toProfile(users.profile(credentials.getUserId())));
     }
 
     @Override
@@ -103,7 +106,10 @@ public class UserServiceImpl implements UserService {
         String id = requireUserId(authorization);
         check(nickname != null || email != null || phone != null);
         check(nickname == null || (!nickname.isBlank() && nickname.length() <= 64));
-        check(email == null || email.isEmpty() || (email.length() <= 254 && email.matches("[^@\\s]+@[^@\\s]+")));
+        check(
+                email == null
+                        || email.isEmpty()
+                        || (email.length() <= 254 && email.matches("[^@\\s]+@[^@\\s]+")));
         check(phone == null || phone.isEmpty() || phone.matches("[+]?[0-9][0-9 -]{0,30}"));
         users.update(id, nickname == null ? null : nickname.strip(), email, phone);
         return UserConvert.toProfile(users.profile(id));
@@ -115,11 +121,11 @@ public class UserServiceImpl implements UserService {
         UserProfile user = me(authorization);
         checkPassword(current);
         checkPassword(replacement);
-        var credentials = users.lockAccount(user.account());
-        if (!passwords.matches(current, credentials.passwordHash())) {
+        var credentials = users.lockAccount(user.getAccount());
+        if (!passwords.matches(current, credentials.getPasswordHash())) {
             throw new ResponseStatusException(BAD_REQUEST, "当前密码错误");
         }
-        users.changePassword(user.userId(), passwords.encode(replacement));
+        users.changePassword(user.getUserId(), passwords.encode(replacement));
     }
 
     private static String normalize(String account) {
@@ -148,8 +154,10 @@ public class UserServiceImpl implements UserService {
 
     private static String digest(String token) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.US_ASCII)));
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(token.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }

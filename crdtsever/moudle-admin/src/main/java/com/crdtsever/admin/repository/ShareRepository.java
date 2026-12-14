@@ -3,10 +3,9 @@ package com.crdtsever.admin.repository;
 import com.crdtsever.admin.repository.dataobject.ActiveLinkDO;
 import com.crdtsever.admin.repository.dataobject.DocumentGrantDO;
 import com.crdtsever.admin.repository.dataobject.DocumentShareLinkDO;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 public class ShareRepository {
@@ -17,41 +16,66 @@ public class ShareRepository {
     }
 
     public void create(DocumentShareLinkDO link) {
-        db.sql("""
+        db.sql(
+                        """
                 INSERT INTO DocumentShareLink (链接编号, 文档编号, 创建者编号, 令牌摘要, 权限角色, 过期时间)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """).params(link.linkId(), link.documentId(), link.creatorId(), link.tokenDigest(), link.role())
-                .param(link.expiresAt()).update();
+                """)
+                .params(
+                        link.getLinkId(),
+                        link.getDocumentId(),
+                        link.getCreatorId(),
+                        link.getTokenDigest(),
+                        link.getRole())
+                .param(link.getExpiresAt())
+                .update();
     }
 
     public boolean revoke(String documentId, String linkId) {
-        return db.sql("""
+        return db.sql(
+                                """
                 UPDATE DocumentShareLink SET 撤销时间 = CURRENT_TIMESTAMP(6)
                 WHERE 文档编号 = ? AND 链接编号 = ? AND 撤销时间 IS NULL
-                """).params(documentId, linkId).update() == 1;
+                """)
+                        .params(documentId, linkId)
+                        .update()
+                == 1;
     }
 
     public Optional<ActiveLinkDO> lockLink(String documentId, String digest, long now) {
-        return db.sql("""
+        return db.sql(
+                        """
                 SELECT 链接编号, 过期时间 FROM DocumentShareLink
                 WHERE 文档编号 = ? AND 令牌摘要 = ? AND 撤销时间 IS NULL
                   AND (过期时间 IS NULL OR 过期时间 > ?) FOR UPDATE
-                """).params(documentId, digest, now)
-                .query((rs, row) -> new ActiveLinkDO(rs.getString(1), rs.getObject(2, Long.class))).optional();
+                """)
+                .params(documentId, digest, now)
+                .query((rs, row) -> new ActiveLinkDO(rs.getString(1), rs.getObject(2, Long.class)))
+                .optional();
     }
 
     public void grant(DocumentGrantDO grant, long now) {
         db.sql("DELETE FROM DocumentGrant WHERE 用户编号 = ? AND 过期时间 <= ?")
-                .params(grant.userId(), now).update();
+                .params(grant.getUserId(), now)
+                .update();
         db.sql("INSERT INTO DocumentGrant (凭证摘要, 链接编号, 用户编号, 过期时间) VALUES (?, ?, ?, ?)")
-                .params(grant.tokenDigest(), grant.linkId(), grant.userId(), grant.expiresAt()).update();
+                .params(
+                        grant.getTokenDigest(),
+                        grant.getLinkId(),
+                        grant.getUserId(),
+                        grant.getExpiresAt())
+                .update();
     }
 
     public Optional<String> role(String documentId, String userId, String digest, long now) {
-        return db.sql("""
+        return db.sql(
+                        """
                 SELECT l.权限角色 FROM DocumentGrant g JOIN DocumentShareLink l ON l.链接编号 = g.链接编号
                 WHERE l.文档编号 = ? AND g.用户编号 = ? AND g.凭证摘要 = ? AND g.过期时间 > ?
                   AND l.撤销时间 IS NULL AND (l.过期时间 IS NULL OR l.过期时间 > ?)
-                """).params(documentId, userId, digest, now, now).query(String.class).optional();
+                """)
+                .params(documentId, userId, digest, now, now)
+                .query(String.class)
+                .optional();
     }
 }

@@ -2,7 +2,7 @@
 
 业务 HTTP 接口统一以 **`/api/{模块名}`** 开头。例如，创建文档用 `POST /api/file`，查询文档用 `GET /api/file/{documentId}`。
 
-Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。前端和 Node 仍需接入这些接口。
+Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端仍使用本机账号与工作区。
 
 ## 1. 模块与路径
 
@@ -147,7 +147,7 @@ Content-Type: application/json
 
 内部接口统一放在 `/api/{模块名}/internal/` 下，使用独立的服务身份认证，仅供 Node.js 调用。文档权限由 Spring 校验，服务身份不能代替用户授权。
 
-权限校验接口不需要请求体。发送 `X-Service-Token: <服务密钥>` 和 `Authorization: Bearer <accessToken>`，通过链接访问时附带 `X-Document-Token: <documentToken>`。服务密钥来自 Spring 环境变量 `CRDT_NODE_SERVICE_TOKEN`。密钥未配置、服务或用户认证失败均返回 401。无文档权限返回 403，已删除或不存在的文档返回 404。Node 端尚未调用该接口。
+权限校验接口不需要请求体。发送 `X-Service-Token: <服务密钥>` 和 `Authorization: Bearer <accessToken>`，通过链接访问时附带 `X-Document-Token: <documentToken>`。Spring 和 Node 使用相同的环境变量 `CRDT_NODE_SERVICE_TOKEN`。密钥未配置、服务或用户认证失败均返回 401。无文档权限返回 403，已删除或不存在的文档返回 404。
 
 | 方法 | 路径                                                        | 用途                                                       |
 | ---- | ----------------------------------------------------------- | ---------------------------------------------------------- |
@@ -169,7 +169,11 @@ Content-Type: application/json
 
 ## 5. 实时协作连接
 
-当前连接地址为 `ws://localhost:1234/{room}`，一个房间对应整个工作区。后续按文档划分房间时，使用 `documentId` 作为房间名。Node.js 在加入房间前校验权限，只读连接只能接收文档更新，不能提交修改。
+本地模式使用 `ws://localhost:1234/{room}`，一个房间对应整个工作区，无身份认证。Spring 模式使用 `ws://localhost:1234/{documentId}?generation={generation}`，每份文档独立同步。
+
+先向 Node 发送 `GET /documents/{documentId}`，使用用户的 `Authorization` 和可选的 `X-Document-Token`。成功直接返回 `{documentId, userId, role, generation}`。浏览器 WebSocket 通过子协议列表传递 `gridly-v1`、`bearer.<accessToken>` 和可选的 `document.<documentToken>`。服务端只协商 `gridly-v1`。非浏览器客户端也可通过相同 HTTP 请求头连接。浏览器不持有服务密钥。
+
+读取角色为 `view` 时应禁用编辑。连接关闭码 4403 表示写入被拒绝或权限变化，4409 表示需要获取最新状态并用新的 Y.Doc 加载文档。参见 [Node 服务说明](../../nodesever/README.md)。
 
 单元格内容和格式通过 Yjs 同步，在线成员与光标通过 Awareness 传递。并发写入同一单元格时由 Yjs 合并，服务端序号只用于增量读取和恢复。
 

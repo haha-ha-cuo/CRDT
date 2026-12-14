@@ -26,57 +26,75 @@ public class AdminController {
     }
 
     @GetMapping("/members")
-    MemberPageRespVO members(@PathVariable String documentId,
-                             @RequestHeader(value = "Authorization", required = false) String auth,
-                             @RequestParam(defaultValue = "1") int page,
-                             @RequestParam(defaultValue = "20") int pageSize) {
+    MemberPageRespVO members(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize) {
         return AdminConvert.toResponse(
                 admin.members(documentId, identity.requireUserId(auth), page, pageSize));
     }
 
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
-    MemberRespVO addMember(@PathVariable String documentId,
-                           @RequestHeader(value = "Authorization", required = false) String auth,
-                           @RequestBody MemberAddReqVO body) {
+    MemberRespVO addMember(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody MemberAddReqVO body) {
         return AdminConvert.toResponse(
-                admin.addMember(documentId, identity.requireUserId(auth), body.account(), body.role()));
+                admin.addMember(
+                        documentId,
+                        identity.requireUserId(auth),
+                        body.getAccount(),
+                        body.getRole()));
     }
 
     @PutMapping("/members/{userId}")
-    MemberRespVO changeRole(@PathVariable String documentId, @PathVariable String userId,
-                            @RequestHeader(value = "Authorization", required = false) String auth,
-                            @RequestBody MemberRoleReqVO body) {
+    MemberRespVO changeRole(
+            @PathVariable String documentId,
+            @PathVariable String userId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody MemberRoleReqVO body) {
         return AdminConvert.toResponse(
-                admin.changeRole(documentId, identity.requireUserId(auth), userId, body.role()));
+                admin.changeRole(documentId, identity.requireUserId(auth), userId, body.getRole()));
     }
 
     @DeleteMapping("/members/{userId}")
-    void removeMember(@PathVariable String documentId, @PathVariable String userId,
-                      @RequestHeader(value = "Authorization", required = false) String auth) {
+    void removeMember(
+            @PathVariable String documentId,
+            @PathVariable String userId,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
         admin.removeMember(documentId, identity.requireUserId(auth), userId);
     }
 
     @PostMapping("/share-links")
     @ResponseStatus(HttpStatus.CREATED)
-    ShareLinkRespVO createLink(@PathVariable String documentId,
-                               @RequestHeader(value = "Authorization", required = false) String auth,
-                               @RequestBody ShareLinkCreateReqVO body) {
+    ShareLinkRespVO createLink(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody ShareLinkCreateReqVO body) {
         return AdminConvert.toResponse(
-                admin.createLink(documentId, identity.requireUserId(auth), body.role(), body.expiresAt()));
+                admin.createLink(
+                        documentId,
+                        identity.requireUserId(auth),
+                        body.getRole(),
+                        body.getExpiresAt()));
     }
 
     @DeleteMapping("/share-links/{linkId}")
-    void revokeLink(@PathVariable String documentId, @PathVariable String linkId,
-                    @RequestHeader(value = "Authorization", required = false) String auth) {
+    void revokeLink(
+            @PathVariable String documentId,
+            @PathVariable String linkId,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
         admin.revokeLink(documentId, identity.requireUserId(auth), linkId);
     }
 
     @PostMapping("/share-links/redeem")
-    DocumentGrantRespVO redeem(@PathVariable String documentId,
-                               @RequestHeader(value = "Authorization", required = false) String auth,
-                               @RequestBody ShareLinkRedeemReqVO body) {
+    DocumentGrantRespVO redeem(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody ShareLinkRedeemReqVO body) {
         return AdminConvert.toResponse(
-                admin.redeem(documentId, identity.requireUserId(auth), body.token()));
+                admin.redeem(documentId, identity.requireUserId(auth), body.getToken()));
     }
 }

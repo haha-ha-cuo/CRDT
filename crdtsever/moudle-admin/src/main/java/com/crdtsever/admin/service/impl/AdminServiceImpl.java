@@ -1,5 +1,7 @@
 package com.crdtsever.admin.service.impl;
 
+import static org.springframework.http.HttpStatus.*;
+
 import com.crdtsever.admin.api.dto.AccessDecision;
 import com.crdtsever.admin.api.dto.DocumentGrant;
 import com.crdtsever.admin.api.dto.Member;
@@ -15,19 +17,16 @@ import com.crdtsever.admin.repository.dataobject.DocumentShareLinkDO;
 import com.crdtsever.admin.service.AdminService;
 import com.crdtsever.file.api.DocumentAccess;
 import com.crdtsever.user.api.UserIdentity;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
-
-import static org.springframework.http.HttpStatus.*;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -38,8 +37,12 @@ public class AdminServiceImpl implements AdminService {
     private final ShareRepository shares;
     private final AdminProperties properties;
 
-    public AdminServiceImpl(UserIdentity users, DocumentAccess documents, MemberRepository members,
-                            ShareRepository shares, AdminProperties properties) {
+    public AdminServiceImpl(
+            UserIdentity users,
+            DocumentAccess documents,
+            MemberRepository members,
+            ShareRepository shares,
+            AdminProperties properties) {
         this.users = users;
         this.documents = documents;
         this.members = members;
@@ -50,9 +53,12 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(propagation = Propagation.SUPPORTS)
     public void requireService(String token) {
-        String expected = properties.nodeServiceToken();
-        if (expected.isBlank() || token == null || !MessageDigest.isEqual(
-                expected.getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8))) {
+        String expected = properties.getNodeServiceToken();
+        if (expected.isBlank()
+                || token == null
+                || !MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        token.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(UNAUTHORIZED, "服务身份认证失败");
         }
     }
@@ -60,14 +66,17 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(readOnly = true)
     public MemberPage members(String documentId, String actorId, int page, int pageSize) {
-        if (!documents.requireActive(documentId, actorId).ownerId().equals(actorId)) {
+        if (!documents.requireActive(documentId, actorId).getOwnerId().equals(actorId)) {
             throw new ResponseStatusException(FORBIDDEN, "仅所有者可查询成员");
         }
         if (page < 1 || pageSize < 1 || pageSize > 100) {
             throw new ResponseStatusException(BAD_REQUEST, "分页参数不合法");
         }
         long total = members.count(documentId);
-        var items = members.list(documentId, page, pageSize).stream().map(AdminConvert::toMember).toList();
+        var items =
+                members.list(documentId, page, pageSize).stream()
+                        .map(AdminConvert::toMember)
+                        .toList();
         return new MemberPage(items, total, page, pageSize);
     }
 
@@ -109,14 +118,21 @@ public class AdminServiceImpl implements AdminService {
         checkRole(role);
         if (expiresAt != null) {
             expiresAt = expiresAt.truncatedTo(ChronoUnit.MILLIS);
-            if (!expiresAt.isAfter(Instant.now()) || expiresAt.isAfter(Instant.ofEpochMilli(Long.MAX_VALUE))) {
+            if (!expiresAt.isAfter(Instant.now())
+                    || expiresAt.isAfter(Instant.ofEpochMilli(Long.MAX_VALUE))) {
                 throw new ResponseStatusException(BAD_REQUEST, "分享链接过期时间无效");
             }
         }
         String linkId = UUID.randomUUID().toString();
         String token = ShareTokens.issue();
-        var link = new DocumentShareLinkDO(linkId, documentId, actorId, ShareTokens.digest(token),
-                role, expiresAt == null ? null : expiresAt.toEpochMilli());
+        var link =
+                new DocumentShareLinkDO(
+                        linkId,
+                        documentId,
+                        actorId,
+                        ShareTokens.digest(token),
+                        role,
+                        expiresAt == null ? null : expiresAt.toEpochMilli());
         shares.create(link);
         return new ShareLink(linkId, token, role, expiresAt);
     }
@@ -135,23 +151,26 @@ public class AdminServiceImpl implements AdminService {
             throw new ResponseStatusException(BAD_REQUEST, "缺少分享令牌");
         }
         long now = System.currentTimeMillis();
-        ActiveLinkDO link = shares.lockLink(documentId, ShareTokens.digest(token), now)
-                .orElseThrow(() -> new ResponseStatusException(FORBIDDEN, "分享链接无效或已过期"));
-        long expiresAt = Math.addExact(now, properties.documentTokenTtl().toMillis());
-        if (link.expiresAt() != null) {
-            expiresAt = Math.min(expiresAt, link.expiresAt());
+        ActiveLinkDO link =
+                shares.lockLink(documentId, ShareTokens.digest(token), now)
+                        .orElseThrow(() -> new ResponseStatusException(FORBIDDEN, "分享链接无效或已过期"));
+        long expiresAt = Math.addExact(now, properties.getDocumentTokenTtl().toMillis());
+        if (link.getExpiresAt() != null) {
+            expiresAt = Math.min(expiresAt, link.getExpiresAt());
         }
         String documentToken = ShareTokens.issue();
-        var grant = new DocumentGrantDO(ShareTokens.digest(documentToken), link.linkId(), userId, expiresAt);
+        var grant =
+                new DocumentGrantDO(
+                        ShareTokens.digest(documentToken), link.getLinkId(), userId, expiresAt);
         shares.grant(grant, now);
-        String role = documents.requireActive(documentId, userId, documentToken).role();
+        String role = documents.requireActive(documentId, userId, documentToken).getRole();
         return new DocumentGrant(documentToken, role, Instant.ofEpochMilli(expiresAt));
     }
 
     @Override
     @Transactional(readOnly = true)
     public AccessDecision authorize(String documentId, String userId, String documentToken) {
-        String role = documents.requireActive(documentId, userId, documentToken).role();
+        String role = documents.requireActive(documentId, userId, documentToken).getRole();
         return new AccessDecision(userId, role);
     }
 

@@ -1,1 +1,2 @@
-export { closeStorage } from '../service/persistence.js'
+export { loadDocument, checkDocument, commitUpdate, checkpoint } from '../service/persistence.js'
+export { getDocumentState } from '../controller/document.js'

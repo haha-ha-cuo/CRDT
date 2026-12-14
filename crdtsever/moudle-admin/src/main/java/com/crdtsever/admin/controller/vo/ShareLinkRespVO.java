@@ -1,5 +1,17 @@
 package com.crdtsever.admin.controller.vo;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
-public record ShareLinkRespVO(String linkId, String token, String role, Instant expiresAt) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ShareLinkRespVO {
+    private String linkId;
+    @ToString.Exclude private String token;
+    private String role;
+    private Instant expiresAt;
+}

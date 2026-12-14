@@ -1,3 +1,13 @@
 package com.crdtsever.admin.api.dto;
 
-public record AccessDecision(String userId, String role) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AccessDecision {
+    private String userId;
+    private String role;
+}

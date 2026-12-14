@@ -1,3 +1,12 @@
 package com.crdtsever.file.controller.vo;
 
-public record DocumentRenameReqVO(String title) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentRenameReqVO {
+    private String title;
+}

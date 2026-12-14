@@ -10,15 +10,24 @@ public final class UserConvert {
     private UserConvert() {}
 
     public static UserProfile toProfile(UserAccountDO user) {
-        return new UserProfile(user.userId(), user.account(), user.nickname(), user.email(), user.phone());
+        return new UserProfile(
+                user.getUserId(),
+                user.getAccount(),
+                user.getNickname(),
+                user.getEmail(),
+                user.getPhone());
     }
 
     public static UserProfileRespVO toResponse(UserProfile profile) {
-        return new UserProfileRespVO(profile.userId(), profile.account(), profile.nickname(),
-                profile.email(), profile.phone());
+        return new UserProfileRespVO(
+                profile.getUserId(),
+                profile.getAccount(),
+                profile.getNickname(),
+                profile.getEmail(),
+                profile.getPhone());
     }
 
     public static UserLoginRespVO toResponse(UserLogin login) {
-        return new UserLoginRespVO(login.accessToken(), toResponse(login.user()));
+        return new UserLoginRespVO(login.getAccessToken(), toResponse(login.getUser()));
     }
 }

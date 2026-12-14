@@ -1,6 +1,20 @@
 package com.crdtsever.file.controller.vo;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record DocumentRespVO(String documentId, String title, String type, String ownerId, String role,
-                             Instant createdAt, Instant updatedAt, Instant deletedAt) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentRespVO {
+    private String documentId;
+    private String title;
+    private String type;
+    private String ownerId;
+    private String role;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private Instant deletedAt;
+}

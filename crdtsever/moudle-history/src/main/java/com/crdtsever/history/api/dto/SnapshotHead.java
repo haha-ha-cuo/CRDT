@@ -1,3 +1,13 @@
 package com.crdtsever.history.api.dto;
 
-public record SnapshotHead(long generation, SnapshotInfo snapshot) {}
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class SnapshotHead {
+    private long generation;
+    private SnapshotInfo snapshot;
+}

@@ -1,5 +1,17 @@
 package com.crdtsever.history.api.dto;
 
 import java.time.Instant;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record VersionInfo(String versionId, String name, String userId, Instant createdAt, long throughSeq) {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class VersionInfo {
+    private String versionId;
+    private String name;
+    private String userId;
+    private Instant createdAt;
+    private long throughSeq;
+}

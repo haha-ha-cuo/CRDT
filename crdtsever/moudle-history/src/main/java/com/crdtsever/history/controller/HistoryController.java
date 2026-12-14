@@ -25,28 +25,37 @@ public class HistoryController {
     }
 
     @GetMapping
-    VersionPageRespVO versions(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
-                               @RequestParam(defaultValue = "1") int page,
-                               @RequestParam(defaultValue = "20") int pageSize) {
-        return HistoryConvert.toResponse(history.versions(access(documentId, headers), page, pageSize));
+    VersionPageRespVO versions(
+            @PathVariable String documentId,
+            @RequestHeader HttpHeaders headers,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize) {
+        return HistoryConvert.toResponse(
+                history.versions(access(documentId, headers), page, pageSize));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    VersionRespVO save(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
-                       @RequestBody VersionCreateReqVO body) {
-        return HistoryConvert.toResponse(history.save(access(documentId, headers), body.name()));
+    VersionRespVO save(
+            @PathVariable String documentId,
+            @RequestHeader HttpHeaders headers,
+            @RequestBody VersionCreateReqVO body) {
+        return HistoryConvert.toResponse(history.save(access(documentId, headers), body.getName()));
     }
 
     @GetMapping("/{versionId}")
-    VersionDetailRespVO version(@PathVariable String documentId, @PathVariable String versionId,
-                                @RequestHeader HttpHeaders headers) {
+    VersionDetailRespVO version(
+            @PathVariable String documentId,
+            @PathVariable String versionId,
+            @RequestHeader HttpHeaders headers) {
         return HistoryConvert.toResponse(history.version(access(documentId, headers), versionId));
     }
 
     @PostMapping("/{versionId}/restore")
-    RestoreRespVO restore(@PathVariable String documentId, @PathVariable String versionId,
-                          @RequestHeader HttpHeaders headers) {
+    RestoreRespVO restore(
+            @PathVariable String documentId,
+            @PathVariable String versionId,
+            @RequestHeader HttpHeaders headers) {
         return HistoryConvert.toResponse(history.restore(access(documentId, headers), versionId));
     }
 

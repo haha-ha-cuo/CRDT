@@ -5,7 +5,6 @@ import com.crdtsever.admin.api.dto.DocumentGrant;
 import com.crdtsever.admin.api.dto.Member;
 import com.crdtsever.admin.api.dto.MemberPage;
 import com.crdtsever.admin.api.dto.ShareLink;
-
 import java.time.Instant;
 
 public interface AdminApi {

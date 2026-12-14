@@ -18,11 +18,13 @@ public class InternalAdminController {
     }
 
     @PostMapping("/{documentId}/authorize")
-    AccessDecisionRespVO authorize(@PathVariable String documentId,
-                                   @RequestHeader(value = "X-Service-Token", required = false) String service,
-                                   @RequestHeader(value = "Authorization", required = false) String auth,
-                                   @RequestHeader(value = "X-Document-Token", required = false) String documentToken) {
+    AccessDecisionRespVO authorize(
+            @PathVariable String documentId,
+            @RequestHeader(value = "X-Service-Token", required = false) String service,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestHeader(value = "X-Document-Token", required = false) String documentToken) {
         admin.requireService(service);
-        return AdminConvert.toResponse(admin.authorize(documentId, identity.requireUserId(auth), documentToken));
+        return AdminConvert.toResponse(
+                admin.authorize(documentId, identity.requireUserId(auth), documentToken));
     }
 }
