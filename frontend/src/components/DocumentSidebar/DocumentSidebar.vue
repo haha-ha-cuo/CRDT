@@ -1,230 +1,187 @@
 <script setup>
-import IconFileSpreadsheet from '@tabler/icons-vue/icons/IconFileSpreadsheet'
-import IconLayoutSidebarLeftCollapse from '@tabler/icons-vue/icons/IconLayoutSidebarLeftCollapse'
-import IconLayoutSidebarLeftExpand from '@tabler/icons-vue/icons/IconLayoutSidebarLeftExpand'
-import IconPlus from '@tabler/icons-vue/icons/IconPlus'
-import { NButton, NLayoutSider, NMenu } from 'naive-ui'
-import { computed, h, onMounted, onUnmounted, ref } from 'vue'
-import DocumentIcon from '../DocumentIcon/DocumentIcon.vue'
+import {
+  House,
+  Files,
+  Users,
+  Star,
+  Trash2,
+  Keyboard,
+  PanelLeftClose,
+  ChevronsUpDown,
+  Table2,
+} from '@lucide/vue'
 
 const collapsed = defineModel('collapsed', { type: Boolean, required: true })
-const props = defineProps({
-  documents: { type: Array, required: true },
-  activeId: { type: String, default: null },
-  disabled: Boolean,
-})
-const emit = defineEmits(['create', 'select'])
-
-const collapsedWidth = 64
-const narrowScreen = window.matchMedia('(max-width: 650px)')
-const narrow = ref(narrowScreen.matches)
-const toggleLabel = computed(() => (collapsed.value ? '展开侧栏' : '收起侧栏'))
-const options = computed(() => props.documents.map(({ id, title }) => ({ key: id, label: title })))
-const menuTheme = {
-  itemColorHover: '#fff',
-  itemColorActive: '#fff',
-  itemColorActiveHover: '#fff',
-  itemColorActiveCollapsed: '#fff',
-  itemTextColorHover: '#24704d',
-}
-
-function updateScreen(event) {
-  narrow.value = event.matches
-}
-
-onMounted(() => narrowScreen.addEventListener('change', updateScreen))
-onUnmounted(() => narrowScreen.removeEventListener('change', updateScreen))
-
-function renderDocumentIcon() {
-  return h(IconFileSpreadsheet, { size: 18, 'aria-hidden': 'true', focusable: 'false' })
-}
-
-function menuItemProps({ key, label }) {
-  return {
-    tabindex: 0,
-    'aria-label': label,
-    'aria-current': props.activeId === key ? 'page' : undefined,
-    onKeydown(event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        emit('select', key)
-      }
-    },
-  }
-}
+defineProps({ page: String, pinned: Array, user: Object })
+const emit = defineEmits(['page', 'open', 'account', 'help'])
+const pages = [
+  ['首页', House],
+  ['我的文档', Files],
+  ['与我共享', Users],
+  ['星标文档', Star],
+]
 </script>
 
 <template>
-  <n-layout-sider
-    class="sidebar"
-    :class="{ 'sidebar--collapsed': collapsed }"
-    aria-label="文档导航"
-    :width="narrow ? '100%' : 240"
-    :collapsed-width="collapsedWidth"
-    :collapsed="collapsed && !narrow"
-    collapse-mode="width"
-  >
-    <div class="sidebar-top">
-      <div class="brand">
-        <document-icon variant="brand" />
-        <span>协作文档</span>
-      </div>
-
-      <n-button
-        class="sidebar-toggle"
-        text
-        :aria-label="toggleLabel"
-        :title="toggleLabel"
-        :aria-expanded="!collapsed"
-        aria-controls="sidebar-documents"
-        @click="collapsed = !collapsed"
+  <aside v-if="!collapsed">
+    <div class="brand row">
+      <button class="row" @click="emit('page', '首页')">
+        <img width="32" height="32" src="/gridly.svg" alt="" />
+        Gridly
+      </button>
+      <button class="icon-btn" title="收起侧栏" aria-label="收起侧栏" @click="collapsed = true">
+        <PanelLeftClose />
+      </button>
+    </div>
+    <nav>
+      <button
+        v-for="[name, icon] in pages"
+        :key="name"
+        class="nav-link"
+        :aria-current="page === name ? 'page' : undefined"
+        @click="emit('page', name)"
       >
-        <template #icon>
-          <component
-            :is="collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse"
-            :size="20"
-            aria-hidden="true"
-            focusable="false"
+        <component :is="icon" />{{ name }}
+      </button>
+    </nav>
+    <section v-if="pinned.length" class="pins">
+      <h3>快捷访问</h3>
+      <button v-for="doc in pinned" :key="doc.id" class="nav-link" @click="emit('open', doc.id)">
+        <Table2 /><span class="truncate">{{ doc.title }}</span>
+      </button>
+    </section>
+    <div class="foot">
+      <button
+        class="nav-link"
+        :aria-current="page === '回收站' ? 'page' : undefined"
+        @click="emit('page', '回收站')"
+      >
+        <Trash2 />回收站
+      </button>
+      <button class="nav-link" @click="emit('help')"><Keyboard />快捷键</button>
+    </div>
+    <button class="account row" @click="emit('account')">
+      <svg class="portrait" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#dce5ff" />
+        <g stroke="#17181a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M4 40q2-11 16-11t16 11" fill="#17181a" />
+          <path d="m14 24-1 7q8 6 12-1v-5q6-2 5-13L16 9l-5 8q-4-2-4 2 0 4 5 4z" fill="white" />
+          <path
+            d="M13 21q3-2 3-8 9 2 12-2 5 2 4-3-1-4-7-3Q16 1 12 8q-7 0-4 9 5-2 5 4Z"
+            fill="#17181a"
           />
-        </template>
-      </n-button>
-    </div>
-
-    <div v-show="!narrow || !collapsed" id="sidebar-documents">
-      <div class="sidebar-heading">
-        <h2 v-if="!collapsed">我的文档</h2>
-        <n-button
-          size="small"
-          type="primary"
-          ghost
-          aria-label="新建"
-          :title="collapsed ? '新建' : undefined"
-          :disabled="disabled"
-          @click="emit('create')"
-        >
-          <template #icon>
-            <icon-plus :size="16" aria-hidden="true" focusable="false" />
-          </template>
-          <template v-if="!collapsed" #default>新建</template>
-        </n-button>
-      </div>
-
-      <nav v-if="options.length" class="document-list" aria-label="文档">
-        <n-menu
-          :mode="narrow ? 'horizontal' : 'vertical'"
-          :collapsed="collapsed"
-          :collapsed-width="collapsedWidth"
-          :icon-size="18"
-          :collapsed-icon-size="18"
-          :indent="20"
-          :options="options"
-          :value="activeId"
-          :node-props="menuItemProps"
-          :render-icon="renderDocumentIcon"
-          :theme-overrides="menuTheme"
-          @update:value="emit('select', $event)"
-        />
-      </nav>
-      <p v-else-if="!disabled && !collapsed" class="list-empty">还没有文档</p>
-    </div>
-  </n-layout-sider>
+          <path d="M19 17v1m7-1v1m-5 5q2 2 5-1m-3-5 1 3h-1" fill="none" />
+        </g>
+      </svg>
+      <span class="grow truncate">{{ user.name }}</span>
+      <span v-if="user.guest" class="login">登录 / 注册</span>
+      <ChevronsUpDown v-else />
+    </button>
+  </aside>
 </template>
 
 <style scoped>
-.sidebar {
-  border-right: 1px solid #dce4df;
+aside {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  background: #f8f9fa;
+  border-right: 1px solid var(--line);
+  padding: 0 14px;
+  min-height: 0;
+  overflow: auto;
 }
-
-.sidebar-top,
-.brand,
-.sidebar-heading {
+.brand {
+  min-height: 78px;
+  padding: 0 4px 0 11px;
+  justify-content: space-between;
+}
+.brand .row {
+  gap: 9px;
+  font:
+    750 25px/1 Arial,
+    sans-serif;
+  letter-spacing: -1.25px;
+  color: #101114;
+}
+.brand .icon-btn {
+  color: #858990;
+}
+nav {
+  margin: 15px 0 22px;
+}
+.nav-link {
   display: flex;
   align-items: center;
+  text-align: left;
+  gap: 13px;
+  width: 100%;
+  height: 43px;
+  margin-bottom: 4px;
+  padding: 0 15px;
+  font-weight: 500;
+  border-radius: 9px;
+  color: #484b52;
 }
-
-.sidebar-top {
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 1.35rem 0.9rem 0;
-  margin-bottom: 2.3rem;
+.nav-link .lucide {
+  width: 19px;
+  height: 19px;
 }
-
-.sidebar--collapsed .sidebar-top {
-  justify-content: center;
-  padding-inline: 0;
-  margin-bottom: 1.15rem;
+.nav-link:hover,
+.account:hover {
+  background: #eff0f2;
 }
-
-.brand {
-  gap: 0.65rem;
-  padding-left: 0.4rem;
-  font-size: 1.1rem;
-  font-weight: 700;
+.nav-link[aria-current] {
+  background: #e9eaed;
+  color: #111215;
+  font-weight: 600;
 }
-
-.sidebar--collapsed .brand {
-  display: none;
+.pins {
+  border-top: 1px solid #e5e6e9;
+  padding: 24px 0;
 }
-
-.sidebar-toggle {
+h3 {
+  font-size: 12px;
+  font-weight: 500;
+  color: #898b92;
+  margin: 0 0 10px 14px;
+}
+.pins .nav-link {
+  font-size: 13px;
+  height: 36px;
+  font-weight: 400;
+  margin: 2px 0;
+  gap: 12px;
+}
+.pins .lucide {
+  width: 16px;
+  height: 16px;
+  color: #757a83;
+}
+.foot {
+  margin-top: auto;
+  padding: 12px 0;
+}
+.foot .nav-link {
+  font-weight: 400;
+}
+.account {
+  border-top: 1px solid #e5e6e9;
+  min-height: 78px;
+  padding: 0 10px;
+  text-align: left;
+  font-weight: 550;
+  gap: 10px;
+}
+.portrait {
+  width: 34px;
+  height: 34px;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  border-radius: 50%;
 }
-
-.sidebar-toggle:focus-visible,
-.document-list :deep([role='menuitem']:focus-visible) {
-  outline: 2px solid #24704d;
-  outline-offset: -2px;
-}
-
-.sidebar-heading {
-  justify-content: space-between;
-  padding: 0 1.3rem;
-  margin-bottom: 0.75rem;
-}
-
-.sidebar--collapsed .sidebar-heading {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.sidebar-heading h2 {
-  margin: 0;
-  font-size: 0.893rem;
-  color: #52645a;
-}
-
-.document-list :deep([aria-current='page']) {
-  font-weight: 650;
-}
-
-.list-empty {
-  padding: 0 1.3rem;
-  font-size: 0.875rem;
-  color: #596a60;
-}
-
-@media (max-width: 650px) {
-  .sidebar {
-    border-right: 0;
-    border-bottom: 1px solid #dce4df;
-  }
-  .sidebar-top,
-  .sidebar--collapsed .sidebar-top {
-    justify-content: space-between;
-    padding: 0.85rem 0.65rem 0;
-    margin-bottom: 0.65rem;
-  }
-  .sidebar--collapsed .brand {
-    display: flex;
-  }
-  .sidebar-heading,
-  .list-empty {
-    padding-inline: 1.05rem;
-  }
-  .document-list {
-    overflow-x: auto;
-  }
+.login {
+  font-size: 12px;
+  color: #60646b;
+  font-weight: 400;
 }
 </style>

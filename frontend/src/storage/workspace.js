@@ -1,20 +1,22 @@
 import { IndexeddbPersistence } from 'y-indexeddb'
 import { WebsocketProvider } from 'y-websocket'
+import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 
 const workspaceName = 'crdt-spreadsheet-workspace-v1'
 
-export function openWorkspace({ onConnectionStatus = () => {} } = {}) {
+export function openWorkspace({ onConnectionStatus, onPeers }) {
   const serverUrl = import.meta.env.VITE_YJS_WEBSOCKET_URL?.trim()
   const room = import.meta.env.VITE_YJS_ROOM?.trim() || workspaceName
   const storageName = serverUrl
     ? `${workspaceName}:${JSON.stringify([serverUrl, room])}`
     : workspaceName
   const doc = new Y.Doc()
+  const awareness = new Awareness(doc)
   const persistence = new IndexeddbPersistence(storageName, doc)
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(storageName)
   const provider = serverUrl
-    ? new WebsocketProvider(serverUrl, room, doc, { disableBc: true, connect: false })
+    ? new WebsocketProvider(serverUrl, room, doc, { awareness, disableBc: true, connect: false })
     : null
 
   function updateConnectionStatus({ status }) {
@@ -24,6 +26,21 @@ export function openWorkspace({ onConnectionStatus = () => {} } = {}) {
   onConnectionStatus(provider ? 'connecting' : 'local')
   provider?.on('status', updateConnectionStatus)
   provider?.connect()
+
+  awareness.on('change', () => {
+    onPeers(
+      Array.from(awareness.getStates(), ([id, state]) => ({ id, ...state })).filter(
+        (peer) => peer.id !== doc.clientID && peer.documentId,
+      ),
+    )
+  })
+
+  function announce() {
+    channel?.postMessage({ presence: encodeAwarenessUpdate(awareness, [doc.clientID]) })
+  }
+  awareness.on('update', (_, origin) => {
+    if (origin === 'local') announce()
+  })
 
   function broadcast(update, origin) {
     if (origin !== channel && origin !== persistence) {
@@ -35,6 +52,9 @@ export function openWorkspace({ onConnectionStatus = () => {} } = {}) {
     channel.onmessage = ({ data }) => {
       if (data.vector instanceof Uint8Array) {
         channel.postMessage({ update: Y.encodeStateAsUpdate(doc, data.vector) })
+        announce()
+      } else if (data.presence instanceof Uint8Array) {
+        applyAwarenessUpdate(awareness, data.presence, channel)
       } else if (data.update instanceof Uint8Array) {
         Y.applyUpdate(doc, data.update, channel)
       }
@@ -55,7 +75,11 @@ export function openWorkspace({ onConnectionStatus = () => {} } = {}) {
   return {
     doc,
     ready,
+    storageName,
+    remote: Boolean(provider),
+    setPresence: (state) => awareness.setLocalState(state),
     close() {
+      awareness.setLocalState(null)
       clearTimeout(timeout)
       provider?.off('status', updateConnectionStatus)
       provider?.destroy()

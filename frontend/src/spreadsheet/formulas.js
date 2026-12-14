@@ -3,7 +3,7 @@ import { address, columnCount, formulaFor, literal, rowCount, worksheetName } fr
 
 const { FormulaError } = FormulaParser
 
-export function calculate(cells) {
+export function calculate(cells, formats) {
   const results = new Map()
   const resolving = new Set()
   const parsers = []
@@ -22,7 +22,7 @@ export function calculate(cells) {
     if (!raw) return null
     const formula = formulaFor(raw)
     if (!formula) {
-      const value = literal(raw)
+      const value = literal(raw, formats?.get(key)?.type)
       results.set(key, value)
       return value
     }
@@ -36,11 +36,13 @@ export function calculate(cells) {
         onCell: cellValue,
         onRange: rangeValues,
       })
-      const value = parsers[depth].parse(formula, {
+      const result = parsers[depth].parse(formula, {
         row,
         col,
         sheet: worksheetName,
       })
+      const type = formats?.get(key)?.type
+      const value = type === 'int' && typeof result === 'number' ? Math.trunc(result) : result
       results.set(key, value)
       return value
     } catch (error) {
@@ -74,8 +76,9 @@ export function calculate(cells) {
   return results
 }
 
-export function display(value) {
+export function display(value, type) {
   if (value instanceof FormulaError) return value.error
+  if (type === 'float' && typeof value === 'number') return value.toFixed(2)
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
   return value ?? ''
 }

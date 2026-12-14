@@ -1,248 +1,405 @@
 <script setup>
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { NButton, NLayout, NSpin } from 'naive-ui'
-import * as Y from 'yjs'
+import { computed, defineAsyncComponent, h, ref, watch } from 'vue'
+import { NDropdown, NModal, NSpin, useDialog, useMessage } from 'naive-ui'
+import {
+  ArrowLeft,
+  CloudCheck,
+  CloudOff,
+  HardDrive,
+  RefreshCw,
+  History,
+  Share2,
+  Star,
+  Ellipsis,
+  Download,
+  Pencil,
+  Trash2,
+  Copy,
+  Keyboard,
+  FileSpreadsheet,
+  Eye,
+} from '@lucide/vue'
 import { workbookRows } from '../../spreadsheet/cells.js'
-import { openWorkspace } from '../../storage/workspace.js'
-import CreateDocumentDialog from '../CreateDocumentDialog/CreateDocumentDialog.vue'
-import DocumentIcon from '../DocumentIcon/DocumentIcon.vue'
+import { importSheet, templateData } from '../../spreadsheet/templates.js'
+import { useAccount } from '../../storage/accounts.js'
+import { useDocuments } from '../../storage/documents.js'
 import DocumentSidebar from '../DocumentSidebar/DocumentSidebar.vue'
+import DocumentLibrary from '../DocumentLibrary/DocumentLibrary.vue'
+import AccountDialog from '../AccountDialog/AccountDialog.vue'
+import VersionDialog from '../VersionDialog/VersionDialog.vue'
+import ShareDialog from '../ShareDialog/ShareDialog.vue'
+import CreateDocumentDialog from '../CreateDocumentDialog/CreateDocumentDialog.vue'
 
 const SpreadsheetEditor = defineAsyncComponent(
   () => import('../SpreadsheetEditor/SpreadsheetEditor.vue'),
 )
-
-const documents = shallowRef([])
-const activeId = ref(null)
-const loading = ref(true)
-const storageError = ref(false)
-const connectionStatus = ref('local')
-const storageDescription = computed(() => {
-  const descriptions = {
-    local: '浏览器本地存储',
-    connecting: '本地已启用 · 正在连接协作服务',
-    connected: '本地已启用 · 已连接协作服务',
-    disconnected: '离线编辑 · 重连后同步',
-  }
-  return descriptions[connectionStatus.value]
-})
-const sidebarCollapsed = ref(false)
-const modalOpen = ref(false)
-const exportError = ref('')
-const exporting = ref(false)
+const { user, submit, logout } = useAccount()
+const {
+  documents,
+  status,
+  cursor,
+  online,
+  activeId,
+  active,
+  stars,
+  loading,
+  failed,
+  star,
+  choose,
+  add,
+  snapshot,
+  restore,
+  mutate,
+} = useDocuments(user)
+const message = useMessage()
+const dialog = useDialog()
+const collapsed = ref(false)
+const page = ref('首页')
+const modal = ref('')
+const targetId = ref(null)
+const template = ref(null)
+const target = computed(() => documents.value.find((d) => d.id === targetId.value))
+const pinned = computed(() =>
+  documents.value.filter((doc) => !doc.deleted && stars.value.includes(doc.id)),
+)
+const uploader = ref(null)
 const editor = ref(null)
-const active = computed(() => documents.value.find((document) => document.id === activeId.value))
-let workspace
-let catalog
+const revision = ref(0)
+const busy = ref(false)
+const connection = computed(
+  () =>
+    ({
+      local: [HardDrive, '本地工作区'],
+      connecting: [RefreshCw, '连接中'],
+      disconnected: [CloudOff, '离线编辑'],
+      connected: [CloudCheck, '已连接协作服务'],
+    })[status.value],
+)
+const options = computed(() =>
+  [
+    active.value?.role === 'owner' && ['rename', '重命名', Pencil],
+    ['duplicate', '创建副本', Copy],
+    ['export', '导出 .xlsx', Download],
+    ['help', '快捷键', Keyboard],
+    active.value?.role === 'owner' && ['delete', '移到回收站', Trash2],
+  ]
+    .filter(Boolean)
+    .map(([key, label, icon]) => ({ key, label, icon: () => h(icon) })),
+)
 
-function choose(id) {
+watch(activeId, () => {
+  modal.value = ''
+})
+watch(user, () => {
+  page.value = '首页'
+  modal.value = ''
+})
+watch(
+  () => active.value?.title,
+  (name) => {
+    document.title = name ? `${name} · Gridly` : 'Gridly · 协作表格'
+  },
+)
+
+function open(id) {
   editor.value?.save()
-  activeId.value = id
-  exportError.value = ''
-  const url = new URL(window.location.href)
-  url.searchParams.set('doc', id)
-  window.history.replaceState(null, '', url)
+  choose(id)
 }
-
-function refresh() {
-  documents.value = Array.from(catalog, ([id, entry]) => ({
-    id,
-    title: entry.get('title'),
-    createdAt: entry.get('createdAt'),
-    cells: entry.get('cells'),
-  })).sort((a, b) => b.createdAt - a.createdAt)
+function create(value) {
+  template.value = value
+  modal.value = 'create'
 }
-
-onMounted(async () => {
+function saveTitle(title) {
+  if (modal.value === 'rename') mutate(target.value, 'title', title)
+  else open(add(title, template.value ? templateData(template.value) : {}))
+  modal.value = ''
+}
+async function upload(event) {
+  const file = event.target.files[0]
+  if (!file) return
+  event.target.value = ''
+  busy.value = true
   try {
-    workspace = openWorkspace({
-      onConnectionStatus(status) {
-        connectionStatus.value = status
+    const data = await importSheet(file)
+    open(add(file.name.replace(/\.[^.]+$/, '').slice(0, 120) || '导入表格', data))
+  } catch (e) {
+    message.error(e.message.startsWith('仅支持') ? e.message : '导入失败，请检查表格')
+  } finally {
+    busy.value = false
+  }
+}
+async function download(doc) {
+  try {
+    const rows = workbookRows(doc.cells, doc.formats)
+    const { default: writeExcelFile } = await import('write-excel-file/browser')
+    await writeExcelFile(rows).toFile(`${doc.title.replace(/[<>:"/\\|?*]/g, '_')}.xlsx`)
+  } catch {
+    message.error('导出失败，请重试')
+  }
+}
+function action(key, doc = active.value) {
+  editor.value?.save()
+  if (key === 'star') return star(doc.id)
+  if (key === 'export') return download(doc)
+  if (key === 'duplicate') return open(add(`${doc.title.slice(0, 115)} 副本`, doc))
+  if (key === 'restore') return mutate(doc, 'deleted', null)
+  if (key === 'delete' || key === 'purge') {
+    const text = key === 'delete' ? '移到回收站' : '永久删除'
+    dialog.create({
+      title: text,
+      content: `${text}「${doc.title}」？`,
+      positiveText: text,
+      negativeText: '取消',
+      onPositiveClick() {
+        if (activeId.value === doc.id) open(null)
+        mutate(doc, key === 'delete' ? 'deleted' : 'purge', Date.now())
       },
     })
-    catalog = workspace.doc.getMap('spreadsheets')
-    catalog.observe(refresh)
-    await workspace.ready
-    refresh()
-
-    const requested = new URL(window.location.href).searchParams.get('doc')
-    const initial =
-      documents.value.find((document) => document.id === requested) ?? documents.value[0]
-    if (initial) choose(initial.id)
-  } catch {
-    storageError.value = true
-  } finally {
-    loading.value = false
+    return
   }
-})
-
-onUnmounted(() => {
-  catalog?.unobserve(refresh)
-  workspace?.close()
-})
-
-function create(title) {
-  if (!catalog) return
-
-  const id = crypto.randomUUID()
-  const entry = new Y.Map()
-  entry.set('title', title)
-  entry.set('createdAt', Date.now())
-  entry.set('cells', new Y.Map())
-  catalog.set(id, entry)
-  choose(id)
-  modalOpen.value = false
+  targetId.value = doc.id
+  modal.value = key
 }
-
-async function exportSpreadsheet() {
-  const document = active.value
-  if (!document || exporting.value) return
-
-  editor.value?.save()
-  exporting.value = true
-  exportError.value = ''
-  try {
-    const rows = workbookRows(document.cells)
-    const { default: writeExcelFile } = await import('write-excel-file/browser')
-    const filename = document.title.replace(/[<>:"/\\|?*]/g, '_').replace(/[. ]+$/, '') || '表格'
-    await writeExcelFile(rows).toFile(`${filename}.xlsx`)
-  } catch {
-    exportError.value = '导出失败，请重试。'
-  } finally {
-    exporting.value = false
-  }
+function restoreVersion(version) {
+  if (target.value?.role !== 'owner') return
+  restore(target.value, version)
+  revision.value++
+  modal.value = ''
+  message.success('已恢复版本')
+}
+function saveVersion(name) {
+  if (target.value?.role === 'view') return
+  snapshot(target.value, name)
+  message.success('版本已保存')
 }
 </script>
 
 <template>
-  <n-layout has-sider>
-    <div class="workspace">
-      <document-sidebar
-        v-model:collapsed="sidebarCollapsed"
-        :documents="documents"
-        :active-id="activeId"
-        :disabled="loading || storageError"
-        @create="modalOpen = true"
-        @select="choose"
-      />
-
-      <main class="main">
-        <div v-if="loading" class="empty-view">
-          <n-spin aria-label="加载工作区" />
-        </div>
-        <div v-else-if="storageError" class="empty-view" role="alert">
-          <h1>无法打开本地工作区</h1>
-          <p>请确认浏览器允许此站点保存数据，再刷新页面。</p>
-        </div>
-        <template v-else-if="active">
-          <header class="topbar">
-            <div class="document-heading">
-              <document-icon variant="heading" />
-              <div>
-                <h1>{{ active.title }}</h1>
-                <p>Excel 表格 · {{ storageDescription }}</p>
-              </div>
-            </div>
-            <n-button :loading="exporting" @click="exportSpreadsheet">导出 .xlsx</n-button>
-          </header>
-          <p v-if="exportError" class="error-banner" role="alert">
-            {{ exportError }}
-          </p>
-          <spreadsheet-editor :key="active.id" ref="editor" :cells="active.cells" />
-        </template>
-
-        <section v-else class="empty-view">
-          <document-icon class="empty-document-icon" />
-          <h1>新建第一份文档</h1>
-          <n-button type="primary" @click="modalOpen = true">新建文档</n-button>
-        </section>
-      </main>
+  <div class="workspace">
+    <div v-if="loading || failed" class="center">
+      <span v-if="failed" role="alert">无法打开本地工作区</span>
+      <n-spin v-else aria-label="加载中" />
     </div>
-  </n-layout>
-
-  <create-document-dialog v-model:show="modalOpen" @create="create" />
+    <template v-else-if="!activeId">
+      <DocumentSidebar
+        v-model:collapsed="collapsed"
+        :user="user"
+        :page="page"
+        :pinned="pinned"
+        @page="page = $event"
+        @open="open"
+        @help="modal = 'help'"
+        @account="modal = 'account'"
+      />
+      <main>
+        <DocumentLibrary
+          :key="page + user.id"
+          :page="page"
+          :collapsed="collapsed"
+          :documents="documents"
+          :stars="stars"
+          @create="create"
+          @open="open"
+          @action="action"
+          @expand="collapsed = false"
+          @import="uploader.click()"
+        >
+          <n-spin v-if="busy" :size="18" />
+          <span v-else class="connection" :title="connection[1]" :aria-label="connection[1]"
+            ><component :is="connection[0]"
+          /></span>
+        </DocumentLibrary>
+        <input ref="uploader" type="file" hidden accept=".xlsx,.xls,.csv" @change="upload" />
+      </main>
+    </template>
+    <main v-else-if="active">
+      <header class="editor-head row">
+        <button class="icon-btn" title="返回工作台" aria-label="返回工作台" @click="open(null)">
+          <ArrowLeft />
+        </button>
+        <FileSpreadsheet class="file" />
+        <button
+          class="name truncate"
+          :title="active.title"
+          @click="active.role === 'owner' && action('rename')"
+        >
+          {{ active.title }}
+        </button>
+        <button class="icon-btn" aria-label="星标" title="星标" @click="star(active.id)">
+          <Star :class="{ starred: stars.includes(active.id) }" />
+        </button>
+        <span class="connection" :title="connection[1]" :aria-label="connection[1]"
+          ><component :is="connection[0]"
+        /></span>
+        <span class="grow"></span>
+        <span v-if="active.role === 'view'" class="row readonly"><Eye />只读</span>
+        <span v-if="online.length" class="row faces">
+          <span
+            v-for="peer in online.slice(0, 4)"
+            :key="peer.id"
+            class="face"
+            :title="`${peer.name} · ${peer.cell}`"
+            >{{ peer.name.slice(0, 1) }}</span
+          >
+        </span>
+        <button class="icon-btn" title="版本历史" aria-label="版本历史" @click="action('versions')">
+          <History />
+        </button>
+        <button class="btn dark" @click="action('share')"><Share2 />分享</button>
+        <n-dropdown
+          :options="options"
+          trigger="click"
+          placement="bottom-end"
+          @select="action($event)"
+        >
+          <button class="icon-btn" title="更多操作" aria-label="更多操作"><Ellipsis /></button>
+        </n-dropdown>
+      </header>
+      <SpreadsheetEditor
+        v-if="active.formats"
+        :key="active.id + revision"
+        ref="editor"
+        :entry="active.entry"
+        :readonly="active.role === 'view'"
+        :peers="online"
+        @cursor="cursor = $event"
+      />
+    </main>
+    <div v-else class="center">
+      <p>{{ status === 'connecting' ? '连接中' : '文档不存在或无权访问' }}</p>
+      <button class="btn" @click="open(null)">返回工作台</button>
+    </div>
+  </div>
+  <AccountDialog
+    v-if="modal === 'account'"
+    :user="user"
+    :submit="submit"
+    @close="modal = ''"
+    @logout="logout"
+  />
+  <CreateDocumentDialog
+    v-if="modal === 'create' || (modal === 'rename' && target)"
+    :doc="modal === 'rename' ? target : null"
+    :template="template"
+    @submit="saveTitle"
+    @close="modal = ''"
+  />
+  <ShareDialog
+    v-if="modal === 'share' && target"
+    :doc="target"
+    :user="user"
+    :remote="status !== 'local'"
+    @change="(key, value) => mutate(target, key, value)"
+    @close="modal = ''"
+  />
+  <VersionDialog
+    v-if="modal === 'versions' && target"
+    :doc="target"
+    @save="saveVersion"
+    @restore="restoreVersion"
+    @close="modal = ''"
+  />
+  <n-modal
+    :show="modal === 'help'"
+    preset="card"
+    class="panel"
+    title="快捷键"
+    @update:show="modal = ''"
+  >
+    <div class="stack">
+      <div
+        v-for="(keys, label) in {
+          搜索文档: '⌘ / Ctrl + K',
+          编辑单元格: 'Enter / F2',
+          查找: '⌘ / Ctrl + F',
+          '复制、粘贴': '⌘ / Ctrl + C、V',
+          '撤销、重做': '⌘ / Ctrl + Z、Y',
+          取消编辑: 'Esc',
+        }"
+        :key="label"
+        class="row"
+      >
+        <span class="grow">{{ label }}</span><kbd>{{ keys }}</kbd>
+      </div>
+      <small
+        >点击行号可设置整行格式。多人同时修改同一格时，Yjs
+        按客户端标识确定保留值；已同步后再修改则覆盖旧值。</small
+      >
+    </div>
+  </n-modal>
 </template>
 
 <style scoped>
 .workspace {
   display: flex;
-  width: 100%;
-  min-height: 100vh;
+  min-width: 1200px;
+  height: 100vh;
+  --gutter: 48px;
 }
-
-.topbar,
-.document-heading {
-  display: flex;
-  align-items: center;
-}
-
-.main {
+main,
+.center {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
-.topbar {
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 4.6rem;
-  padding: 0.75rem clamp(0.65rem, 3vw, 1.7rem);
-  border-bottom: 1px solid #dce4df;
-  background: #fff;
+.center {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
-.document-heading {
-  gap: 0.7rem;
-  min-width: 0;
-}
-.document-heading h1 {
-  margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.document-heading p {
-  margin: 0.16rem 0 0;
-  color: #596a60;
-  font-size: 0.8125rem;
-}
-.topbar button {
-  flex: none;
-}
-
-.empty-view {
+.connection {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.95rem;
-  flex: 1;
-  min-height: 55vh;
-  padding: 1.5rem;
-  text-align: center;
+  place-items: center;
+  color: #7a7e87;
+  padding: 0 18px 0 0;
+  border-right: 1px solid var(--line);
+  margin-right: 6px;
 }
-.empty-view h1 {
-  margin: 0;
-  font-size: 1.45rem;
+.connection .lucide {
+  width: 19px;
+  height: 19px;
 }
-.empty-view p {
-  margin: 0;
-  color: #53665b;
+.editor-head {
+  padding: 0 18px;
+  min-height: 62px;
+  border-bottom: 1px solid var(--line);
 }
-.empty-document-icon {
-  width: 2.75rem;
-  height: 2.75rem;
+.editor-head .connection {
+  border: 0;
+  padding: 0;
 }
-
-.error-banner {
-  margin: 0;
-  color: #9c2f39;
-  font-size: 0.875rem;
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid #f0d5d9;
+.editor-head .btn {
+  height: 34px;
+  padding: 0 14px;
 }
-
-@media (max-width: 650px) {
-  .workspace {
-    flex-direction: column;
-  }
+.name {
+  font-weight: 600;
+  font-size: 16px;
+}
+.file {
+  color: var(--blue);
+  width: 21px;
+  height: 21px;
+}
+.readonly {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.faces {
+  gap: 0;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #e5eaff;
+  color: #3855c9;
+  border: 2px solid white;
+  font-size: 13px;
 }
 </style>

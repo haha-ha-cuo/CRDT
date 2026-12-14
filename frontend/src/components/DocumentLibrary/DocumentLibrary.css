@@ -1,0 +1,262 @@
+.top {
+  min-height: 78px;
+  flex: none;
+  gap: 12px;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  height: 38px;
+  width: 360px;
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #7e818b;
+  padding: 0 9px 0 13px;
+}
+.search:focus-within {
+  border-color: #9ca3b0;
+  background: white;
+}
+.search input {
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.search input::placeholder {
+  color: #898c95;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search kbd {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.spacer {
+  flex: 1;
+}
+.body-scroll {
+  overflow: auto;
+  flex: 1;
+}
+.content {
+  max-width: 1440px;
+  margin: auto;
+  padding: 32px var(--gutter) 48px;
+}
+.quick {
+  margin-bottom: 36px;
+}
+.section-head {
+  justify-content: space-between;
+  height: 34px;
+  margin-bottom: 17px;
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+}
+.more {
+  font-size: 13px;
+  color: #696d76;
+  gap: 4px;
+  height: 32px;
+}
+.more:hover {
+  color: var(--ink);
+}
+.more .lucide {
+  width: 16px;
+}
+.templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.template {
+  border: 1px solid #e5e6e9;
+  border-radius: 13px;
+  overflow: hidden;
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.template:hover {
+  transform: translateY(-2px);
+  border-color: #caced7;
+  box-shadow: 0 5px 14px #19213e0c;
+}
+.template:active {
+  transform: none;
+}
+.art {
+  background:
+    radial-gradient(#dce0e8 0.8px, transparent 0.95px) center/13px 13px,
+    #f7f8fa;
+  height: 136px;
+  display: grid;
+  place-items: center;
+}
+.art svg {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+.template span {
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 47px;
+  font-weight: 550;
+  border-top: 1px solid #edeef0;
+}
+.template .lucide {
+  width: 16px;
+  color: #8a8d95;
+}
+.template:hover .lucide {
+  color: var(--blue);
+}
+.views {
+  gap: 2px;
+  border-radius: 9px;
+  background: #f3f4f6;
+  padding: 3px;
+}
+.views .icon-btn {
+  height: 28px;
+  width: 34px;
+  color: #83868f;
+  border-radius: 6px;
+}
+.views button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #161e301c;
+  color: #111317;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19% 22% 86px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 17px;
+}
+.labels {
+  height: 41px;
+  color: var(--muted);
+  background: #f7f8f9;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.labels button {
+  justify-self: start;
+  gap: 4px;
+}
+.labels button:hover {
+  color: #17181a;
+}
+.labels .lucide {
+  width: 14px;
+}
+.item {
+  height: 65px;
+  cursor: pointer;
+  border-bottom: 1px solid #eeeef1;
+  font-size: 13px;
+  color: #676a73;
+}
+.item:hover {
+  background: #fafbfc;
+}
+.title {
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+}
+.title:disabled {
+  opacity: 1;
+}
+.file-icon {
+  width: 33px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+  color: #4966da;
+  background: #eef2ff;
+}
+.file-icon .lucide {
+  width: 20px;
+  height: 20px;
+}
+.owner .lucide {
+  width: 16px;
+  height: 16px;
+}
+.shared {
+  width: 15px;
+  color: var(--muted);
+}
+.tools {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tools .favorite {
+  color: #b4b7bf;
+}
+.favorite .lucide {
+  width: 17px;
+}
+.tools .icon-btn:hover {
+  color: #18191c;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.tiles .item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  height: auto;
+  gap: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.tiles .title {
+  width: 100%;
+}
+.tiles .owner {
+  display: none;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 230px;
+  gap: 14px;
+  color: var(--muted);
+}
+.empty .lucide {
+  width: 38px;
+  height: 38px;
+}
+:global(.n-card.panel.library-modal) {
+  width: 820px;
+}
+.library-modal .templates {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.library-modal .art {
+  height: 115px;
+}

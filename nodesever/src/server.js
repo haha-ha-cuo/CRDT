@@ -1,21 +1,11 @@
 import http from 'node:http'
-import { getPersistence, setupWSConnection } from '@y/websocket-server/utils'
-import { WebSocketServer } from 'ws'
+import { host, port } from './config/server.js'
+import { healthCheck } from './common/health.js'
+import { startCollaboration } from './collaboration/api/index.js'
+import { closeStorage } from './spreadsheet/api/index.js'
 
-const host = process.env.HOST || 'localhost'
-const port = Number(process.env.PORT || 1234)
-
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('PORT must be an integer between 1 and 65535')
-}
-
-const server = http.createServer((_request, response) => {
-  response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
-  response.end('okay')
-})
-const sockets = new WebSocketServer({ server })
-
-sockets.on('connection', setupWSConnection)
+const server = http.createServer(healthCheck)
+const stopCollaboration = startCollaboration(server)
 server.on('error', (error) => {
   console.error('Yjs server failed:', error.message)
   process.exit(1)
@@ -28,11 +18,10 @@ let stopping = false
 async function stop() {
   if (stopping) return
   stopping = true
-  for (const client of sockets.clients) client.terminate()
-  sockets.close()
   server.close()
   try {
-    await getPersistence()?.provider.destroy()
+    await stopCollaboration()
+    await closeStorage()
     process.exit(0)
   } catch (error) {
     console.error('Failed to close Yjs persistence:', error)

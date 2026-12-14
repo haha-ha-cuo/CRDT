@@ -1,6 +1,8 @@
 # CRDT 协作文档
 
-当前版本是 Vue 3 和 Naive UI 构建的表格工作台，支持本地编辑，也可连接 Yjs Node Server 进行跨浏览器协作。新建菜单提供 Excel 表格入口，并预留 Word 文档入口。
+Gridly 是使用 Vue 3、Naive UI 和 Lucide 构建的表格工作台，支持本地编辑，也可连接 Yjs Node Server 进行跨浏览器协作。首次打开空白本地访客工作区时会创建可编辑的示例表格。
+
+后端 HTTP 接口统一使用 `/api/{模块名}` 前缀，路径、请求响应和错误码约定见 [API 接口规范](docs/api/API接口规范.md)。
 
 ## 启动前端
 
@@ -13,6 +15,8 @@ npm run dev
 ```
 
 运行 `npm run build` 可生成前端静态文件。工作台只需要浏览器。
+
+侧栏底部可注册、登录和管理本机账号。账号仅保存在当前浏览器，登录状态按标签页保存；密码校验使用 Web Crypto，需通过 localhost 或 HTTPS 访问。退出登录后回到访客工作区。
 
 ## 启动 Yjs 协作服务
 
@@ -34,7 +38,9 @@ cp .env.example .env
 npm run dev
 ```
 
-`VITE_YJS_WEBSOCKET_URL` 默认示例为 `ws://localhost:1234`，`VITE_YJS_ROOM` 默认是 `crdt-spreadsheet-workspace-v1`。连接同一服务器、同一房间的浏览器共享整个工作区，包括表格列表和单元格；房间目前不是权限边界。前端顶部显示连接状态，断线时可继续编辑，重连后合并修改。修改这些环境变量后需要重启 Vite；生产构建需重新运行 `npm run build`。
+`VITE_YJS_WEBSOCKET_URL` 默认示例为 `ws://localhost:1234`，`VITE_YJS_ROOM` 默认是 `crdt-spreadsheet-workspace-v1`。连接同一服务器、同一房间的浏览器同步整个工作区。前端顶部显示连接状态，断线时可继续编辑，重连后合并修改。修改这些环境变量后需要重启 Vite；生产构建需重新运行 `npm run build`。
+
+协作模式下，访客创建的表格默认允许房间成员编辑，登录账号创建的表格默认仅自己可见。可在「分享」中设置成员、链接或房间的只读和编辑权限，三者按此顺序优先匹配。账号和权限目前只在前端生效，服务端仍向房间成员同步全部数据。未启用协作服务时，分享链接仅适用于同一浏览器工作区。
 
 未设置 `VITE_YJS_WEBSOCKET_URL` 时保持原有本地模式。协作模式的 IndexedDB 与原有本地数据隔离，也按服务器地址和房间隔离，避免自动上传原来的本地文档；切回原配置可再次看到对应数据。
 
@@ -44,7 +50,10 @@ npm run dev
 
 - 每份表格有一张 40 行、16 列的工作表。双击单元格、按 Enter，或使用公式栏即可编辑。
 - 支持四则运算、单元格和区域引用，以及 `SUM`、`AVERAGE` 等常用公式。比如在 B1 输入 `=SUM(A1:A3)`。
-- 可将制表符分隔的多行数据粘贴到网格。导出为 `.xlsx` 时会保留单元格内容和公式。
+- 点击行号选中整行，拖动或按住 Shift 选择区域，可统一设置文本、整数、浮点数及样式。工具栏支持关键词筛选，`Ctrl/⌘ + F` 可查找。
+- 支持复制、粘贴区域，导入 `.xlsx`、`.xls` 或 `.csv` 的第一张工作表（最多 40 行、16 列）。导出 `.xlsx` 时保留单元格内容和公式。
+- 在「版本历史」中手动保存和查看版本，所有者可恢复版本。恢复前会自动备份当前内容和格式。
+- 同一单元格使用 Yjs Map 合并更新：看到旧值后提交的新值覆盖旧值；并发写入按 Yjs 的客户端标识确定保留值，不按本机时间决定。
 - 内容保存在当前浏览器的 IndexedDB。用同一浏览器打开两个相同地址的标签页，可以实时看到对方的修改。开启 Yjs 协作服务后，不同浏览器或设备也可同步同一房间的数据。
 
 ## 启动后端
@@ -55,11 +64,13 @@ npm run dev
 mysql -h 127.0.0.1 -P 3306 -u root -e 'CREATE DATABASE IF NOT EXISTS crdt CHARACTER SET utf8mb4'
 ```
 
-从仓库根目录启动 Spring Boot，默认 HTTP 端口为 `8080`。
+后端统一由 [CrdtseverApplication](crdtsever/src/main/java/com/crdtsever/CrdtseverApplication.java) 启动。`crdtsever/src/` 是启动模块，依赖用户、权限、文档和历史版本四个业务模块。从仓库根目录执行以下命令，默认 HTTP 端口为 `8080`。
 
 ```sh
 cd crdtsever
 ./mvnw spring-boot:run
 ```
+
+在 `crdtsever/` 中执行 `./mvnw verify` 可构建并测试全部模块，可执行 JAR 位于 `src/target/crdtsever-app-*.jar`。
 
 可用 `SERVER_PORT` 修改 HTTP 端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。如果使用仓库的 `compose.yaml`，数据源用户名填 `crdt`，数据源密码填 Compose 的 `DB_PASSWORD` 值；如果修改了 `MYSQL_PORT`，同步调整 JDBC 地址中的端口。

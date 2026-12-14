@@ -1,6 +1,31 @@
 # Yjs Node Server
 
-该目录部署连接前端的 Yjs WebSocket 服务，在 `src/server.js` 中使用官方 `@y/websocket-server` 的同步处理器和 `ws` 的服务入口，通过 npm 启动。工作区除了 JS 或 TS，不引入其他脚本语言。
+`src/server.js` 是统一启动入口。实时协同和表格编辑共用一个 Node.js 进程、一个 `package.json` 和一个监听端口。
+
+## 目录结构
+
+```text
+src/
+├── server.js                 # 启动 HTTP 服务，协调模块启动和关闭
+├── collaboration/            # 实时协同
+│   ├── api/                  # 模块入口
+│   ├── controller/           # WebSocket 接入与 Yjs 同步处理
+│   ├── service/              # 连接生命周期
+│   └── model/                # 房间和在线成员模型
+├── spreadsheet/              # 表格编辑的服务端部分
+│   ├── api/                  # 模块入口
+│   ├── controller/           # 表格操作请求
+│   ├── service/              # 表格数据处理与持久化
+│   ├── model/                # Y.Doc 和 Y.Map 数据结构
+│   └── convert/              # 增量与快照格式转换
+├── client/                   # Spring Boot 内部接口
+│   ├── admin.js              # 权限校验路径
+│   └── history.js            # 增量和快照路径
+├── config/                   # 服务配置
+└── common/                   # 公共功能
+```
+
+模块之间通过 `api/` 引用。`client/` 按 [API 接口规范](../docs/api/API接口规范.md) 生成内部请求路径，尚未发起 HTTP 调用。仅包含 `info.md` 的目录用于记录职责和数据约定。
 
 ## 启动
 

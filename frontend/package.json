@@ -9,12 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tabler/icons-vue": "^3.52.0",
+    "@e965/xlsx": "^0.20.3",
+    "@lucide/vue": "^1.91.0",
     "fast-formula-parser": "^1.0.19",
     "naive-ui": "^2.45.3",
     "vue": "^3.5.45",
     "write-excel-file": "^4.1.1",
     "y-indexeddb": "^9.0.12",
+    "y-protocols": "^1.0.7",
     "y-websocket": "^3.1.0",
     "yjs": "^13.6.33"
   },

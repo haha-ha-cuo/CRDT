@@ -23,13 +23,16 @@ CRDT/
     ├── sql/
     │   ├── setup/                    数据库初始化脚本
     │   └── migration/                数据库增量变更脚本
-    ├── src/
+    ├── moudle-{user,admin,file,history}/
+    │   └── src/main/java/com/crdtsever/<模块名>/
+    │                                 各模块的业务代码
+    ├── src/                          Spring Boot 统一启动模块
+    │   ├── pom.xml                   依赖四个业务模块并打包可执行 JAR
     │   ├── main/
-    │   │   ├── java/com/crdtsever/crdtsever/
-    │   │   │                         应用入口与后端业务代码
+    │   │   ├── java/com/crdtsever/   应用入口
     │   │   └── resources/
     │   │       └── application.yml   后端运行配置
-    │   └── test/java/com/crdtsever/crdtsever/
+    │   └── test/java/com/crdtsever/
     │                                 后端测试代码
     └── target/                       Maven 构建产物
 ```
