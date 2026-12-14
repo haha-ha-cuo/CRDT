@@ -1,0 +1,61 @@
+package com.crdtsever.history.controller;
+
+import com.crdtsever.admin.api.AdminApi;
+import com.crdtsever.history.api.dto.HistoryAccess;
+import com.crdtsever.history.controller.vo.SnapshotHeadRespVO;
+import com.crdtsever.history.controller.vo.SnapshotReqVO;
+import com.crdtsever.history.controller.vo.UpdateAckRespVO;
+import com.crdtsever.history.controller.vo.UpdateBatchRespVO;
+import com.crdtsever.history.controller.vo.UpdateReqVO;
+import com.crdtsever.history.convert.HistoryConvert;
+import com.crdtsever.history.service.HistoryService;
+import com.crdtsever.user.api.UserIdentity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/history/internal/{documentId}")
+public class InternalHistoryController {
+    private final AdminApi admin;
+    private final UserIdentity identity;
+    private final HistoryService history;
+
+    public InternalHistoryController(AdminApi admin, UserIdentity identity, HistoryService history) {
+        this.admin = admin;
+        this.identity = identity;
+        this.history = history;
+    }
+
+    @GetMapping("/snapshots/latest")
+    SnapshotHeadRespVO latest(@PathVariable String documentId, @RequestHeader HttpHeaders headers) {
+        return HistoryConvert.toResponse(history.latest(access(documentId, headers)));
+    }
+
+    @PostMapping("/snapshots")
+    SnapshotHeadRespVO snapshot(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
+                                @RequestBody SnapshotReqVO body) {
+        return HistoryConvert.toResponse(history.snapshot(access(documentId, headers), body.throughSeq(),
+                body.encodingVersion(), HistoryConvert.decode(body.snapshot()),
+                body.generation() == null ? 0 : body.generation()));
+    }
+
+    @GetMapping("/updates")
+    UpdateBatchRespVO updates(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
+                              @RequestParam(defaultValue = "0") long afterSeq) {
+        return HistoryConvert.toResponse(history.updates(access(documentId, headers), afterSeq));
+    }
+
+    @PostMapping("/updates")
+    UpdateAckRespVO append(@PathVariable String documentId, @RequestHeader HttpHeaders headers,
+                           @RequestBody UpdateReqVO body) {
+        long seq = history.append(access(documentId, headers), body.updateId(), body.userId(),
+                HistoryConvert.decode(body.update()), body.generation() == null ? 0 : body.generation());
+        return new UpdateAckRespVO(seq);
+    }
+
+    private HistoryAccess access(String id, HttpHeaders headers) {
+        admin.requireService(headers.getFirst("X-Service-Token"));
+        String userId = identity.requireUserId(headers.getFirst(HttpHeaders.AUTHORIZATION));
+        return new HistoryAccess(id, userId, headers.getFirst("X-Document-Token"));
+    }
+}

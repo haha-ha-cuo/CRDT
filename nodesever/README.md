@@ -7,12 +7,12 @@
 ```text
 src/
 ├── server.js                 # 启动 HTTP 服务，协调模块启动和关闭
-├── collaboration/            # 实时协同
+├── moudle-collaboration/      # 实时协同
 │   ├── api/                  # 模块入口
 │   ├── controller/           # WebSocket 接入与 Yjs 同步处理
 │   ├── service/              # 连接生命周期
 │   └── model/                # 房间和在线成员模型
-├── spreadsheet/              # 表格编辑的服务端部分
+├── moudle-spreadsheet/        # 表格编辑的服务端部分
 │   ├── api/                  # 模块入口
 │   ├── controller/           # 表格操作请求
 │   ├── service/              # 表格数据处理与持久化
@@ -25,7 +25,13 @@ src/
 └── common/                   # 公共功能
 ```
 
-模块之间通过 `api/` 引用。`client/` 按 [API 接口规范](../docs/api/API接口规范.md) 生成内部请求路径，尚未发起 HTTP 调用。仅包含 `info.md` 的目录用于记录职责和数据约定。
+业务模块沿用 Spring Boot 端的 `moudle-模块名` 命名，统一放在 `src/` 下，共用依赖和启动入口，不拆成独立 npm 包或进程。模块之间通过 `api/` 引用。
+
+- `moudle-collaboration` 负责 WebSocket 接入、Yjs 同步和连接生命周期。
+- `moudle-spreadsheet` 负责表格数据与持久化，预留表格操作、数据模型及增量与快照转换的职责；当前仅实现持久化资源的关闭，Yjs 同步和 LevelDB 存取仍由 `@y/websocket-server` 执行。
+- `client/`、`config/` 和 `common/` 是共享基础目录，不作为业务模块。用户、文档权限和历史版本业务仍由 Spring Boot 负责。
+
+`client/` 按 [API 接口规范](../docs/api/API接口规范.md) 生成内部请求路径，尚未发起 HTTP 调用。仅包含 `info.md` 的目录用于记录职责和数据约定。
 
 ## 启动
 

@@ -2,7 +2,7 @@
 
 业务 HTTP 接口统一以 **`/api/{模块名}`** 开头。例如，创建文档用 `POST /api/file`，查询文档用 `GET /api/file/{documentId}`。
 
-本文是前端、Spring Boot 和 Node.js 后续开发的接口约定，表中的路由尚未实现。Spring Boot 本地默认地址为 `http://localhost:8080`。
+Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。前端和 Node 仍需接入这些接口。
 
 ## 1. 模块与路径
 
@@ -77,6 +77,12 @@ Content-Type: application/json
 
 ### 用户管理 `/api/user`
 
+账号支持 2–64 位字母、数字及 `_.@-`，去除首尾空格后转为小写。密码长度为 8–256，昵称最多 64 位，注册时留空默认使用账号。
+
+注册返回 HTTP 201，和查询、修改资料一样，`data` 包含 `userId`、`account`、`nickname`、`email`、`phone`。修改资料时省略的字段保持原值，空字符串可清除邮箱或手机号。
+
+登录返回的 `data` 包含 `accessToken` 和 `user`（上述个人信息）。凭证默认有效期为 7 天，可通过 `CRDT_USER_TOKEN_TTL` 调整。退出仅注销当前凭证，改密后所有设备需重新登录。
+
 | 方法  | 路径                    | 用途                                | 请求字段                               |
 | ----- | ----------------------- | ----------------------------------- | -------------------------------------- |
 | POST  | `/api/user/register`    | 注册                                | `account`、`password`、可选 `nickname` |
@@ -100,6 +106,8 @@ Content-Type: application/json
 
 `scope` 取 `all`（默认）、`mine`、`shared` 或 `trash`。例如 `GET /api/file?scope=mine&keyword=预算&page=1&pageSize=20`。文档标题去除首尾空白后为 1–120 个字符，当前 `type` 取 `spreadsheet`。
 
+文档接口均需登录。列表和详情返回当前用户的角色，列表按修改时间倒序排列。`shared` 仅包含显式成员共享的文档，`trash` 仅包含自己删除的文档。移入回收站后详情返回 404，还原后恢复原成员权限。永久删除仅适用于回收站中的文档，并清除成员记录。状态冲突返回 409。文档接口不存储表格内容。
+
 ### 权限管理 `/api/admin`
 
 | 方法   | 路径                                           | 用途                           | 请求字段                 |
@@ -114,6 +122,11 @@ Content-Type: application/json
 
 角色沿用前端的 `owner`（所有者）、`edit`（可编辑）、`view`（只读）。成员和分享链接只能授予 `edit` 或 `view`。仅所有者可管理成员、分享链接、文档名称和回收站。显式成员权限优先于分享链接权限。
 
+- 所有接口都要求 `Authorization: Bearer <accessToken>`。成员列表仅所有者可查，只列显式成员，返回 `userId`、`account`、`nickname`、`role`、`joinedAt`。添加成员返回 201，重复添加或添加所有者返回 409。
+- 创建链接返回 201，包含 `linkId`、`token`、`role`、`expiresAt`。省略到期时间时链接长期有效。令牌仅创建时返回，撤销使用 `linkId`。
+- 登录用户以 `{"token":"<分享令牌>"}` 兑换 `documentToken`、当前有效 `role` 和 `expiresAt`。文档凭证绑定用户和文档，默认最长有效 1 小时，可通过 `CRDT_ADMIN_DOCUMENT_TOKEN_TTL` 调整，且不超过链接有效期。读取 `GET /api/file/{documentId}` 时通过请求头 `X-Document-Token` 提交该凭证。兑换不会自动加入成员列表。
+- 撤销或过期后，链接和对应凭证均无法再授予访问权限。移除显式成员后，仍可凭有效分享授权访问。回收站中的文档不可访问，还原后重新按当前权限校验。
+
 ### 版本管理 `/api/history`
 
 | 方法 | 路径                                                     | 用途         | 请求字段 |
@@ -125,19 +138,34 @@ Content-Type: application/json
 
 所有者和可编辑成员可以保存版本；仅所有者可恢复版本。恢复前先备份当前内容和格式。文档还原与版本恢复分别使用 `file` 和 `history` 的接口。
 
+- 所有请求携带用户登录凭证。通过链接访问时附带 `X-Document-Token`，角色优先级与文档详情一致。只读用户可以列出和查看版本。回收站文档不可读写。
+- 保存时传入 `name`，去除首尾空白后为 1–120 个字符。成功返回 201，包含 `versionId`、`name`、`userId`、`createdAt` 和 `throughSeq`。列表按创建时间降序返回相同的元数据。客户端应先确认所有待保存的更新已落库。
+- 详情返回 `version`、`snapshot` 和按序排列的 `updates`。以空白 Y.Doc 为起点，加载 `snapshot.snapshot`（空值跳过），再应用每个 `update`。快照的 `throughSeq` 可早于版本的 `throughSeq`，详情只包含两者之间的增量。
+- 恢复在同一事务中生成“恢复前备份”并切换文档状态，返回 `backupVersionId`、`generation`、`latestSeq`。恢复只影响已保存的 Yjs 内容。文档名称、成员和授权均保持不变。恢复后必须用新 Y.Doc 重载，旧实例直接合并会保留恢复前的修改。
+
 ## 4. Node.js 调用的内部 HTTP 接口
 
 内部接口统一放在 `/api/{模块名}/internal/` 下，使用独立的服务身份认证，仅供 Node.js 调用。文档权限由 Spring 校验，服务身份不能代替用户授权。
+
+权限校验接口不需要请求体。发送 `X-Service-Token: <服务密钥>` 和 `Authorization: Bearer <accessToken>`，通过链接访问时附带 `X-Document-Token: <documentToken>`。服务密钥来自 Spring 环境变量 `CRDT_NODE_SERVICE_TOKEN`。密钥未配置、服务或用户认证失败均返回 401。无文档权限返回 403，已删除或不存在的文档返回 404。Node 端尚未调用该接口。
 
 | 方法 | 路径                                                        | 用途                                                       |
 | ---- | ----------------------------------------------------------- | ---------------------------------------------------------- |
 | POST | `/api/admin/internal/{documentId}/authorize`                | 校验用户凭证和可选的文档访问凭证，返回 `userId`、`role`    |
 | GET  | `/api/history/internal/{documentId}/snapshots/latest`       | 获取最新快照及截止序号 `throughSeq`，无快照时从序号 0 开始 |
-| POST | `/api/history/internal/{documentId}/snapshots`              | 提交 `throughSeq`、`encodingVersion`、`snapshot`           |
+| POST | `/api/history/internal/{documentId}/snapshots`              | 提交 `throughSeq`、`encodingVersion`、`snapshot`、`generation` |
 | GET  | `/api/history/internal/{documentId}/updates?afterSeq={seq}` | 按服务端序号升序读取大于 `seq` 的增量                      |
-| POST | `/api/history/internal/{documentId}/updates`                | 提交 `updateId`、`userId`、`update`，返回服务端序号 `seq`  |
+| POST | `/api/history/internal/{documentId}/updates`                | 提交 `updateId`、`userId`、`update`、`generation`，返回 `seq` |
 
 `snapshot` 和 `update` 使用 Base64 编码的 Yjs 二进制数据。相同文档的同一 `updateId` 重试时返回原序号，不重复写入。Spring 在事务提交后确认保存；WebSocket 已连接不代表数据已落库。
+
+内部历史请求使用与鉴权接口相同的请求头。读取需要文档访问权，写入需要所有者或编辑权限。Node 负责生成与校验 Yjs 数据，Spring 校验 Base64 并按原始字节保存。
+
+1. 加载最新快照，返回 `throughSeq`、`encodingVersion`、`snapshot` 和 `generation`。初始状态为序号 0、编码版本 1、空快照和代号 0。恢复到空白状态时，快照仍可为空，以返回的序号为准。
+2. 使用快照的 `throughSeq` 作为 `afterSeq`。响应的 `items` 每批最多 100 条，每条包含 `seq`、`updateId`、`userId` 和 `update`。用末条序号继续读取，直到达到 `latestSeq`。
+3. 提交更新时 `userId` 必须与登录身份相符。`updateId` 为 1–128 个字符，不含首尾空白，前缀 `restore:` 由服务端保留。重复标识对应不同提交者或内容时返回 409。
+4. 提交完整快照时 `encodingVersion` 为正整数，`throughSeq` 不得落后于现有快照或超前于已保存的最新序号。同一序号重复提交相同快照可成功，内容冲突返回 409。
+5. 每次恢复会分配新的基准序号，作为 `generation`。写入时传入加载时取得的值，省略时按 0 处理。旧代号提交新数据，或读取游标早于恢复基准时返回 409。此时应重新加载快照和增量，禁止只替换代号后重发旧数据。
 
 ## 5. 实时协作连接
 

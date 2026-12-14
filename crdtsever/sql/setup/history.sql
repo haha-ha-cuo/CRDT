@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS DocumentState (
+    文档编号 CHAR(36) PRIMARY KEY,
+    最新序号 BIGINT NOT NULL DEFAULT 0,
+    恢复序号 BIGINT NOT NULL DEFAULT 0,
+    FOREIGN KEY (文档编号) REFERENCES Document (文档编号) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS DocumentUpdate (
+    文档编号 CHAR(36) NOT NULL,
+    服务端序号 BIGINT NOT NULL,
+    更新标识 VARCHAR(128) NOT NULL,
+    提交者编号 CHAR(36) NOT NULL,
+    增量数据 LONGBLOB NOT NULL,
+    创建时间 TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (文档编号, 服务端序号),
+    UNIQUE (文档编号, 更新标识),
+    FOREIGN KEY (文档编号) REFERENCES Document (文档编号) ON DELETE CASCADE,
+    FOREIGN KEY (提交者编号) REFERENCES UserAccount (用户编号)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS DocumentSnapshot (
+    快照编号 BIGINT AUTO_INCREMENT PRIMARY KEY,
+    文档编号 CHAR(36) NOT NULL,
+    截止序号 BIGINT NOT NULL,
+    快照数据 LONGBLOB,
+    编码版本 INT NOT NULL,
+    创建时间 TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX (文档编号, 截止序号, 快照编号),
+    FOREIGN KEY (文档编号) REFERENCES Document (文档编号) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS DocumentVersion (
+    版本编号 CHAR(36) PRIMARY KEY,
+    快照编号 BIGINT NOT NULL,
+    版本截止序号 BIGINT NOT NULL,
+    版本名称 VARCHAR(120) NOT NULL,
+    创建者编号 CHAR(36) NOT NULL,
+    创建时间 TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    FOREIGN KEY (快照编号) REFERENCES DocumentSnapshot (快照编号) ON DELETE CASCADE,
+    FOREIGN KEY (创建者编号) REFERENCES UserAccount (用户编号)
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

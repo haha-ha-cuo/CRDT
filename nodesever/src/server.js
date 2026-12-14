@@ -1,8 +1,8 @@
 import http from 'node:http'
 import { host, port } from './config/server.js'
 import { healthCheck } from './common/health.js'
-import { startCollaboration } from './collaboration/api/index.js'
-import { closeStorage } from './spreadsheet/api/index.js'
+import { startCollaboration } from './moudle-collaboration/api/index.js'
+import { closeStorage } from './moudle-spreadsheet/api/index.js'
 
 const server = http.createServer(healthCheck)
 const stopCollaboration = startCollaboration(server)

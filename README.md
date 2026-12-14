@@ -62,7 +62,26 @@ npm run dev
 
 ```sh
 mysql -h 127.0.0.1 -P 3306 -u root -e 'CREATE DATABASE IF NOT EXISTS crdt CHARACTER SET utf8mb4'
+mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/user.sql
+mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/document.sql
+mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/admin.sql
+mysql -h 127.0.0.1 -P 3306 -u root crdt < crdtsever/sql/setup/history.sql
 ```
+
+以上命令从仓库根目录执行。已有空库按顺序执行四个 SQL 文件。已初始化用户、文档和权限表的环境只需执行最后一条。
+
+Spring 已提供用户管理 `/api/user`、文档元数据和回收站 `/api/file`、成员与分享链接管理 `/api/admin`、版本和协作存储 `/api/history`。保存版本会记录 MySQL 已收到的快照和后续增量。恢复前自动备份，恢复后协作端需要重新加载快照和增量。
+
+当前前端仍使用本机账号和原有文档存储，Node 仍使用 LevelDB，尚未调用 Spring 的鉴权与历史接口。启动 Spring 不会自动导入浏览器或 LevelDB 的内容，也不会更新已有的 WebSocket 房间。
+
+联调内部鉴权接口前，在 Spring 进程的环境变量 `CRDT_NODE_SERVICE_TOKEN` 中设置独立的随机服务密钥。未设置时内部鉴权请求一律返回 401，浏览器端接口仍可用。调用方须同时提交服务密钥和用户登录凭证，详见 [API 接口规范](docs/api/API接口规范.md)。不要把服务密钥放入前端配置。
+
+可通过环境变量调整新签发凭证的有效期。使用带单位的时长，例如 `30m`、`2h` 或 `7d`，最短为 `1ms`。修改后重启 Spring 服务，已签发凭证保留原到期时间。
+
+| 环境变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `CRDT_USER_TOKEN_TTL` | `7d` | 用户登录凭证有效期 |
+| `CRDT_ADMIN_DOCUMENT_TOKEN_TTL` | `1h` | 文档访问凭证最长有效期，实际到期时间取该期限与分享链接到期时间中较早者 |
 
 后端统一由 [CrdtseverApplication](crdtsever/src/main/java/com/crdtsever/CrdtseverApplication.java) 启动。`crdtsever/src/` 是启动模块，依赖用户、权限、文档和历史版本四个业务模块。从仓库根目录执行以下命令，默认 HTTP 端口为 `8080`。
 
@@ -73,4 +92,4 @@ cd crdtsever
 
 在 `crdtsever/` 中执行 `./mvnw verify` 可构建并测试全部模块，可执行 JAR 位于 `src/target/crdtsever-app-*.jar`。
 
-可用 `SERVER_PORT` 修改 HTTP 端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。如果使用仓库的 `compose.yaml`，数据源用户名填 `crdt`，数据源密码填 Compose 的 `DB_PASSWORD` 值；如果修改了 `MYSQL_PORT`，同步调整 JDBC 地址中的端口。
+可用 `SERVER_PORT` 修改 HTTP 端口。可用 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `SPRING_DATASOURCE_PASSWORD` 修改数据库连接。

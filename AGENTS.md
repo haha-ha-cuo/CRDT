@@ -16,6 +16,7 @@
 
 ## 后端
 
+- 开发后端时遵循 [后端协作规范](crdtsever/AGENTS.md)。先梳理业务输入、输出、权限和数据关系，再设计数据库和实现分层代码。
 - 后端位于 `crdtsever/`，使用 Spring Boot、Java 25 和 Maven Wrapper。HTTP 接口、业务逻辑和数据库访问按职责组织。
 - 将后端运行配置放在 `crdtsever/src/main/resources/application.yml`，不同环境的连接参数和端口使用环境变量覆盖。真实密码放在环境变量中。
 - 在 `crdtsever/` 中运行 `./mvnw verify`。数据源或端口有改动时，验证应用启动、端口和数据库连接。
