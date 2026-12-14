@@ -2,7 +2,7 @@
 
 业务 HTTP 接口统一以 **`/api/{模块名}`** 开头。例如，创建文档用 `POST /api/file`，查询文档用 `GET /api/file/{documentId}`。
 
-Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端仍使用本机账号与工作区。
+Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端已接入 `/api/user`，文档仍使用原有工作区。
 
 ## 1. 模块与路径
 

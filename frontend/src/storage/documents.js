@@ -45,7 +45,7 @@ export function useDocuments(user) {
   function access(entry, id) {
     const owner = entry.get('owner')
     if (!owner || owner === user.value.id) return 'owner'
-    const direct = entry.get('members')?.get(user.value.id)
+    const direct = user.value.account && entry.get('members')?.get(user.value.account)
     if (direct) return direct
     const link = entry.get('link')
     if (link && link.token === localStorage.getItem(localKey(id))) return link.role

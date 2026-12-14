@@ -25,15 +25,17 @@ import { useAccount } from '../../storage/accounts.js'
 import { useDocuments } from '../../storage/documents.js'
 import DocumentSidebar from '../DocumentSidebar/DocumentSidebar.vue'
 import DocumentLibrary from '../DocumentLibrary/DocumentLibrary.vue'
-import AccountDialog from '../AccountDialog/AccountDialog.vue'
 import VersionDialog from '../VersionDialog/VersionDialog.vue'
 import ShareDialog from '../ShareDialog/ShareDialog.vue'
 import CreateDocumentDialog from '../CreateDocumentDialog/CreateDocumentDialog.vue'
 
+const AccountDialog = defineAsyncComponent(() => import('../AccountDialog/AccountDialog.vue'))
 const SpreadsheetEditor = defineAsyncComponent(
   () => import('../SpreadsheetEditor/SpreadsheetEditor.vue'),
 )
-const { user, submit, logout } = useAccount()
+const message = useMessage()
+const { user, restoreSession, submit, logout } = useAccount(message.warning)
+await restoreSession()
 const {
   documents,
   status,
@@ -51,7 +53,6 @@ const {
   restore,
   mutate,
 } = useDocuments(user)
-const message = useMessage()
 const dialog = useDialog()
 const collapsed = ref(false)
 const page = ref('首页')
@@ -274,8 +275,8 @@ function saveVersion(name) {
     v-if="modal === 'account'"
     :user="user"
     :submit="submit"
+    :logout="logout"
     @close="modal = ''"
-    @logout="logout"
   />
   <CreateDocumentDialog
     v-if="modal === 'create' || (modal === 'rename' && target)"

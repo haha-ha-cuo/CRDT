@@ -27,8 +27,22 @@ const theme = {
   <n-config-provider :locale="zhCN" :theme-overrides="theme">
     <n-dialog-provider>
       <n-message-provider>
-        <document-workspace />
+        <Suspense>
+          <DocumentWorkspace />
+          <template #fallback>
+            <div class="loading" role="status">正在验证登录…</div>
+          </template>
+        </Suspense>
       </n-message-provider>
     </n-dialog-provider>
   </n-config-provider>
 </template>
+
+<style scoped>
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  color: var(--muted);
+}
+</style>

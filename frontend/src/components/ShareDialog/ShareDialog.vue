@@ -18,7 +18,7 @@ const url = computed(() => {
 })
 function invite() {
   const id = account.value.trim().toLowerCase()
-  if (!validAccount(id) || id === props.user.id) {
+  if (!validAccount(id) || id === props.user.account) {
     return message.error('请输入其他成员的账号')
   }
   emit('change', 'member', { id, role: role.value })
