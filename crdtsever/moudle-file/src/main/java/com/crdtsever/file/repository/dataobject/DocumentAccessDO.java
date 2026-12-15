@@ -9,5 +9,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DocumentAccessDO {
     private DocumentDO document;
+    private String ownerNickname;
     private String role;
 }

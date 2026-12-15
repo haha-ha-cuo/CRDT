@@ -109,13 +109,31 @@ class HistoryTests {
     }
 
     @Test
+    void staleTabCannotSaveOrRestoreAfterAnotherRestore() throws Exception {
+        String versionId = save(owner).get("versionId").asString();
+        String path = versions + "/" + versionId + "/restore";
+        mvc.perform(post(path).param("generation", "0").header(AUTH, owner))
+                .andExpect(status().isOk());
+        mvc.perform(post(path).param("generation", "0").header(AUTH, owner))
+                .andExpect(status().isConflict());
+        mvc.perform(
+                        post(versions)
+                                .param("generation", "0")
+                                .header(AUTH, owner)
+                                .contentType("application/json")
+                                .content("{\"name\":\"stale\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get(versions).header(AUTH, owner)).andExpect(jsonPath("$.data.total").value(2));
+    }
+
+    @Test
     void failedRestoreRollsBackBackupAndSnapshot(
             @Autowired JdbcTemplate db, @Autowired HistoryService history) throws Exception {
         append("first", CELL, 0).andExpect(status().isOk());
         String target = save(owner).get("versionId").asString();
         db.update("DELETE FROM DocumentUpdate WHERE 文档编号 = ?", id);
         HistoryAccess access = new HistoryAccess(id, ownerId, null);
-        assertThrows(IllegalStateException.class, () -> history.restore(access, target));
+        assertThrows(IllegalStateException.class, () -> history.restore(access, target, 0L));
         assertEquals(1, history.versions(access, 1, 20).getTotal());
         assertEquals(0, history.latest(access).getSnapshot().getThroughSeq());
         assertEquals(0, history.latest(access).getGeneration());
@@ -145,6 +163,10 @@ class HistoryTests {
                 .andExpect(status().isForbidden());
         admin.changeRole(id, ownerId, userId, "edit");
         String target = save(member).get("versionId").asString();
+        mvc.perform(get(versions).header(AUTH, owner))
+                .andExpect(
+                        jsonPath("$.data.items[0].creatorNickname")
+                                .value(users.me(member).getNickname()));
         restore(target, member).andExpect(status().isForbidden());
         String other = files.create(ownerId, "Other", "spreadsheet").getDocumentId();
         mvc.perform(get("/api/history/" + other + "/versions/" + target).header(AUTH, owner))

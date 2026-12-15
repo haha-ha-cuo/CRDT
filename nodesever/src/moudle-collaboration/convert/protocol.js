@@ -14,13 +14,15 @@ function frame(type, write) {
 export const syncStart = (doc) => frame(0, (encoder) => sync.writeSyncStep1(encoder, doc))
 export const syncReply = (doc, vector) => frame(0, (encoder) => sync.writeSyncStep2(encoder, doc, vector))
 export const updateFrame = (bytes) => frame(0, (encoder) => sync.writeUpdate(encoder, bytes))
-export const presenceFrame = (awareness, ids) => frame(1, (encoder) => {
-  encoding.writeVarUint8Array(encoder, encodeAwarenessUpdate(awareness, ids))
-})
+export const presenceFrame = (awareness, ids) =>
+  frame(1, (encoder) => {
+    encoding.writeVarUint8Array(encoder, encodeAwarenessUpdate(awareness, ids))
+  })
 
 export function readFrame(bytes) {
   const decoder = decoding.createDecoder(bytes)
   const type = decoding.readVarUint(decoder)
+  if (type === 4 && !decoding.hasContent(decoder)) return { kind: 'flush' }
   if (type === 3) return { kind: 'query' }
   let kind
   if (type === 0) {
@@ -40,6 +42,6 @@ export function readPresence(bytes, userId, documentId) {
   const decoder = decoding.createDecoder(bytes)
   if (decoding.readVarUint(decoder) !== 1) return null
   const clientId = decoding.readVarUint(decoder)
-  const update = modifyAwarenessUpdate(bytes, (state) => state === null ? null : { ...state, userId, documentId })
+  const update = modifyAwarenessUpdate(bytes, (state) => (state === null ? null : { ...state, userId, documentId }))
   return { clientId, update }
 }

@@ -2,7 +2,7 @@
 
 业务 HTTP 接口统一以 **`/api/{模块名}`** 开头。例如，创建文档用 `POST /api/file`，查询文档用 `GET /api/file/{documentId}`。
 
-Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。Node 的 Spring 模式已接入内部接口，前端已接入 `/api/user` 和 `/api/file`。表格内容仍由 Yjs 工作区保存。
+Spring Boot 已实现用户、文档、权限和历史版本接口。本地默认地址为 `http://localhost:8080`。前端已接入 `/api/user`、`/api/file`、`/api/admin`、`/api/history` 和 Node 按文档协作，Node 通过内部接口向 MySQL 提交 Yjs 增量和快照。
 
 ## 1. 模块与路径
 
@@ -108,7 +108,7 @@ Content-Type: application/json
 
 `scope` 取 `all`（默认）、`mine`、`shared` 或 `trash`。例如 `GET /api/file?scope=mine&keyword=预算&page=1&pageSize=20`。文档标题去除首尾空白后为 1–120 个字符，当前 `type` 取 `spreadsheet`。
 
-文档接口均需登录。列表和详情返回当前用户的角色，列表按修改时间倒序排列。`shared` 仅包含显式成员共享的文档，`trash` 仅包含自己删除的文档。移入回收站后详情返回 404，还原后恢复原成员权限。永久删除仅适用于回收站中的文档，并清除成员记录。状态冲突返回 409。文档接口不存储表格内容。
+文档接口均需登录。列表和详情返回当前用户的角色 `role`、所有者编号 `ownerId` 和所有者昵称 `ownerNickname`，列表按修改时间倒序排列。`shared` 仅包含显式成员共享的文档，`trash` 仅包含自己删除的文档。移入回收站后详情返回 404，还原后恢复原成员权限。永久删除仅适用于回收站中的文档，并清除成员记录。状态冲突返回 409。文档接口不存储表格内容。
 
 ### 权限管理 `/api/admin`
 
@@ -118,6 +118,7 @@ Content-Type: application/json
 | POST   | `/api/admin/{documentId}/members`              | 按账号添加成员                 | `account`、`role`        |
 | PUT    | `/api/admin/{documentId}/members/{userId}`     | 设置成员角色                   | `role`                   |
 | DELETE | `/api/admin/{documentId}/members/{userId}`     | 移除成员                       | —                        |
+| GET    | `/api/admin/{documentId}/share-links`          | 查询有效分享链接               | —                        |
 | POST   | `/api/admin/{documentId}/share-links`          | 创建分享链接                   | `role`、可选 `expiresAt` |
 | DELETE | `/api/admin/{documentId}/share-links/{linkId}` | 撤销分享链接                   | —                        |
 | POST   | `/api/admin/{documentId}/share-links/redeem`   | 校验分享令牌，返回文档访问凭证 | `token`                  |
@@ -125,7 +126,9 @@ Content-Type: application/json
 角色沿用前端的 `owner`（所有者）、`edit`（可编辑）、`view`（只读）。成员和分享链接只能授予 `edit` 或 `view`。仅所有者可管理成员、分享链接、文档名称和回收站。显式成员权限优先于分享链接权限。
 
 - 所有接口都要求 `Authorization: Bearer <accessToken>`。成员列表仅所有者可查，只列显式成员，返回 `userId`、`account`、`nickname`、`role`、`joinedAt`。添加成员返回 201，重复添加或添加所有者返回 409。
+- 仅所有者可查询链接。返回按创建时间倒序的数组，仅含未撤销且未过期的链接。每项包含 `linkId`、`role`、`createdAt`、`expiresAt`，不返回令牌或摘要。
 - 创建链接返回 201，包含 `linkId`、`token`、`role`、`expiresAt`。省略到期时间时链接长期有效。令牌仅创建时返回，撤销使用 `linkId`。
+- 前端分享地址采用 `/?doc={documentId}#share={token}`，令牌随兑换请求体发送。成功后从地址栏移除令牌，文档凭证按账号和文档隔离保存在当前标签页，退出登录时清除。
 - 登录用户以 `{"token":"<分享令牌>"}` 兑换 `documentToken`、当前有效 `role` 和 `expiresAt`。文档凭证绑定用户和文档，默认最长有效 1 小时，可通过 `CRDT_ADMIN_DOCUMENT_TOKEN_TTL` 调整，且不超过链接有效期。读取 `GET /api/file/{documentId}` 时通过请求头 `X-Document-Token` 提交该凭证。兑换不会自动加入成员列表。
 - 撤销或过期后，链接和对应凭证均无法再授予访问权限。移除显式成员后，仍可凭有效分享授权访问。回收站中的文档不可访问，还原后重新按当前权限校验。
 
@@ -141,7 +144,8 @@ Content-Type: application/json
 所有者和可编辑成员可以保存版本；仅所有者可恢复版本。恢复前先备份当前内容和格式。文档还原与版本恢复分别使用 `file` 和 `history` 的接口。
 
 - 所有请求携带用户登录凭证。通过链接访问时附带 `X-Document-Token`，角色优先级与文档详情一致。只读用户可以列出和查看版本。回收站文档不可读写。
-- 保存时传入 `name`，去除首尾空白后为 1–120 个字符。成功返回 201，包含 `versionId`、`name`、`userId`、`createdAt` 和 `throughSeq`。列表按创建时间降序返回相同的元数据。客户端应先确认所有待保存的更新已落库。
+- 保存时传入 `name`，去除首尾空白后为 1–120 个字符。成功返回 201，包含 `versionId`、`name`、`userId`、`creatorNickname`、`createdAt` 和 `throughSeq`。列表按创建时间降序返回相同的元数据。客户端应先确认所有待保存的更新已落库。
+- 前端保存和恢复时均携带查询参数 `generation`（可选，兼容旧客户端）。后端在文档写锁内核对该值，若期间发生过恢复则返回 409，不创建版本或备份。客户端应重新加载协作房间。
 - 详情返回 `version`、`snapshot` 和按序排列的 `updates`。以空白 Y.Doc 为起点，加载 `snapshot.snapshot`（空值跳过），再应用每个 `update`。快照的 `throughSeq` 可早于版本的 `throughSeq`，详情只包含两者之间的增量。
 - 恢复在同一事务中生成“恢复前备份”并切换文档状态，返回 `backupVersionId`、`generation`、`latestSeq`。恢复只影响已保存的 Yjs 内容。文档名称、成员和授权均保持不变。恢复后必须用新 Y.Doc 重载，旧实例直接合并会保留恢复前的修改。
 
@@ -171,9 +175,11 @@ Content-Type: application/json
 
 ## 5. 实时协作连接
 
-本地模式使用 `ws://localhost:1234/{room}`，一个房间对应整个工作区，无身份认证。Spring 模式使用 `ws://localhost:1234/{documentId}?generation={generation}`，每份文档独立同步。
+每份文档独立同步。浏览器通过同源代理访问 `/collab/documents/{documentId}` 和 `/collab/ws/{documentId}?generation={generation}&role={role}`，分别映射到 Node 的 `/documents/{documentId}` 和 `/{documentId}`。握手时如提供 `role`，必须与刚查询到的当前角色一致。该参数不授予权限。
 
 先向 Node 发送 `GET /documents/{documentId}`，使用用户的 `Authorization` 和可选的 `X-Document-Token`。成功直接返回 `{documentId, userId, role, generation}`。浏览器 WebSocket 通过子协议列表传递 `gridly-v1`、`bearer.<accessToken>` 和可选的 `document.<documentToken>`。服务端只协商 `gridly-v1`。非浏览器客户端也可通过相同 HTTP 请求头连接。浏览器不持有服务密钥。
+
+前端在保存和恢复前，通过同一 WebSocket 发送单字节二进制帧 `0x04`。Node 按房间队列顺序处理，确认此前更新已持久化后向发送者回传 `0x04`。每个连接同时最多等待一个确认，断线或超时则中止这次版本请求。
 
 读取角色为 `view` 时应禁用编辑。连接关闭码 4403 表示写入被拒绝或权限变化，4409 表示需要获取最新状态并用新的 Y.Doc 加载文档。参见 [Node 服务说明](../../nodesever/README.md)。
 

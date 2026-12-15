@@ -56,10 +56,8 @@ export function useFiles(user, request) {
     return file
   }
 
-  async function detail(id) {
-    const file = await request(`/file/${encodeURIComponent(id)}`, 'GET')
-    remember(id, file)
-    return file
+  function detail(id, documentToken) {
+    return request(`/file/${encodeURIComponent(id)}`, 'GET', undefined, documentToken)
   }
 
   async function update(id, key, value) {
@@ -80,6 +78,7 @@ export function useFiles(user, request) {
       throw new Error('不支持的文档操作')
     }
     remember(id, file)
+    return file
   }
 
   return { files, loading, error, reset, reload, create, detail, update }

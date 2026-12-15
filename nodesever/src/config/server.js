@@ -12,14 +12,12 @@ if (port > 65535) throw new Error('PORT must be between 1 and 65535')
 
 export const springUrl = process.env.SPRING_BASE_URL?.trim().replace(/\/+$/, '')
 export const serviceToken = process.env.CRDT_NODE_SERVICE_TOKEN?.trim()
-if (Boolean(springUrl) !== Boolean(serviceToken)) {
-  throw new Error('SPRING_BASE_URL and CRDT_NODE_SERVICE_TOKEN must be configured together')
+if (!springUrl || !serviceToken) {
+  throw new Error('Set SPRING_BASE_URL and CRDT_NODE_SERVICE_TOKEN. See README for local setup.')
 }
-if (springUrl) {
-  const url = new URL(springUrl)
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error('Invalid SPRING_BASE_URL')
-  }
+const url = new URL(springUrl)
+if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+  throw new Error('Invalid SPRING_BASE_URL')
 }
 
 export const timeoutMs = positiveInt('SPRING_TIMEOUT_MS', 5000)

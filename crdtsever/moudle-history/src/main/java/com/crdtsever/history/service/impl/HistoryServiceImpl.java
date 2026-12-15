@@ -69,22 +69,23 @@ public class HistoryServiceImpl implements HistoryService {
 
     @Override
     @Transactional
-    public VersionInfo save(HistoryAccess access, String name) {
+    public VersionInfo save(HistoryAccess access, String name, Long generation) {
         lockForWrite(access);
         String title = name == null ? "" : name.strip();
         if (title.isEmpty() || title.codePointCount(0, title.length()) > 120) {
             throw new ResponseStatusException(BAD_REQUEST, "版本名称须为 1–120 个字符");
         }
-        return saveVersion(access, title, history.state(access.getDocumentId()).getLatestSeq());
+        return saveVersion(
+                access, title, currentState(access.getDocumentId(), generation).getLatestSeq());
     }
 
     @Override
     @Transactional
-    public RestoreResult restore(HistoryAccess access, String versionId) {
+    public RestoreResult restore(HistoryAccess access, String versionId, Long expectedGeneration) {
         String id = access.getDocumentId();
         documents.lockOwnedDocument(id, access.getUserId());
         DocumentVersionDO target = findVersion(id, versionId);
-        DocumentStateDO state = history.state(id);
+        DocumentStateDO state = currentState(id, expectedGeneration);
         VersionInfo backup = saveVersion(access, "恢复前备份", state.getLatestSeq());
         DocumentSnapshotDO base = history.snapshot(id, target.getSnapshotId());
         long generation = state.getLatestSeq() + 1;
@@ -94,6 +95,7 @@ public class HistoryServiceImpl implements HistoryService {
             throw new IllegalStateException("版本增量不完整");
         }
         history.advance(id, generation + count, generation);
+        documents.markContentChanged(id);
         return new RestoreResult(backup.getVersionId(), generation, generation + count);
     }
 
@@ -151,6 +153,7 @@ public class HistoryServiceImpl implements HistoryService {
         long seq = state.getLatestSeq() + 1;
         history.append(id, new DocumentUpdateDO(seq, updateId, userId, update));
         history.advance(id, seq, state.getGeneration());
+        documents.markContentChanged(id);
         return seq;
     }
 
@@ -209,9 +212,9 @@ public class HistoryServiceImpl implements HistoryService {
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "版本不存在"));
     }
 
-    private DocumentStateDO currentState(String id, long generation) {
+    private DocumentStateDO currentState(String id, Long generation) {
         DocumentStateDO state = history.state(id);
-        if (state.getGeneration() != generation) {
+        if (generation != null && state.getGeneration() != generation) {
             throw new ResponseStatusException(CONFLICT, "文档已恢复，请重新加载最新快照");
         }
         return state;

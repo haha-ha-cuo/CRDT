@@ -57,8 +57,8 @@ function series(keys, cells, formats) {
 }
 
 export function useSheet(entry, readonly) {
-  const cells = entry.get('cells')
-  const formats = entry.get('formats')
+  const cells = entry.getMap('cells')
+  const formats = entry.getMap('formats')
   const origin = Symbol('local edit')
   const history = new Y.UndoManager([cells, formats], {
     trackedOrigins: new Set([origin]),
@@ -73,18 +73,15 @@ export function useSheet(entry, readonly) {
     snapshot.value = new Map(cells)
     styles.value = new Map(formats)
   }
-  entry.observeDeep(refresh)
+  entry.on('update', refresh)
   onBeforeUnmount(() => {
-    entry.unobserveDeep(refresh)
+    entry.off('update', refresh)
     history.destroy()
   })
 
   function change(operation) {
-    if (readonly() || entry.get('deleted')) return
-    entry.doc.transact(() => {
-      operation()
-      entry.set('updated', Date.now())
-    }, origin)
+    if (readonly()) return
+    entry.transact(operation, origin)
     canUndo.value = history.canUndo()
     canRedo.value = history.canRedo()
   }
@@ -93,7 +90,6 @@ export function useSheet(entry, readonly) {
     if (readonly() || !(redo ? canRedo : canUndo).value) return
     if (redo) history.redo()
     else history.undo()
-    entry.set('updated', Date.now())
     canUndo.value = history.canUndo()
     canRedo.value = history.canRedo()
   }
@@ -171,33 +167,7 @@ export function useSheet(entry, readonly) {
     return `求和 ${round(sum)}　平均值 ${round(sum / numbers.length)}　最小值 ${Math.min(...numbers)}　最大值 ${Math.max(...numbers)}`
   }
 
-  const matrix = computed(() =>
-    Array.from({ length: rowCount }, (_, r) => {
-      const row = r + 1
-      const items = Array.from({ length: columnCount }, (_, c) => {
-        const col = c + 1
-        const key = address(row, col)
-        const value = values.value.get(key)
-        const style = styles.value.get(key) || {}
-        const text = String(display(value, style.type))
-        return {
-          row,
-          col,
-          key,
-          text,
-          search: `${text}\n${snapshot.value.get(key) || ''}`.toLowerCase(),
-          css: {
-            fontWeight: style.bold ? 'bold' : undefined,
-            fontStyle: style.italic ? 'italic' : undefined,
-            textDecoration: style.underline ? 'underline' : undefined,
-            textAlign: style.align || (typeof value === 'number' ? 'right' : 'left'),
-            backgroundColor: style.fill,
-          },
-        }
-      })
-      return { row, items }
-    }),
-  )
+  const matrix = computed(() => sheetMatrix(snapshot.value, styles.value, values.value))
   return {
     snapshot,
     styles,
@@ -212,4 +182,32 @@ export function useSheet(entry, readonly) {
     fill,
     summary,
   }
+}
+
+export function sheetMatrix(cells, formats, values = calculate(cells, formats)) {
+  return Array.from({ length: rowCount }, (_, r) => {
+    const row = r + 1
+    const items = Array.from({ length: columnCount }, (_, c) => {
+      const col = c + 1
+      const key = address(row, col)
+      const value = values.get(key)
+      const style = formats.get(key) || {}
+      const text = String(display(value, style.type))
+      return {
+        row,
+        col,
+        key,
+        text,
+        search: `${text}\n${cells.get(key) || ''}`.toLowerCase(),
+        css: {
+          fontWeight: style.bold ? 'bold' : undefined,
+          fontStyle: style.italic ? 'italic' : undefined,
+          textDecoration: style.underline ? 'underline' : undefined,
+          textAlign: style.align || (typeof value === 'number' ? 'right' : 'left'),
+          backgroundColor: style.fill,
+        },
+      }
+    })
+    return { row, items }
+  })
 }

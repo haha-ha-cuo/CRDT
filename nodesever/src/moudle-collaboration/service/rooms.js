@@ -66,6 +66,9 @@ async function handleMessage(room, connection, bytes) {
   try {
     frame = readFrame(bytes)
     switch (frame.kind) {
+      // The room queue reaches this frame only after all preceding writes have settled.
+      case 'flush':
+        return send(connection, bytes)
       case 'query':
         return sendPresence(room, connection)
       case 'presence':
@@ -123,16 +126,18 @@ async function leave(room, connection) {
 
 async function revalidate(room) {
   const peers = Array.from(room.connections)
-  await Promise.all(peers.map(async (connection) => {
-    try {
-      const permission = new UserPermission(await authorize(room.documentId, connection.credentials))
-      if (permission.userId !== connection.permission.userId || permission.role !== connection.permission.role) {
-        connection.socket.close(4403, 'Permission changed')
+  await Promise.all(
+    peers.map(async (connection) => {
+      try {
+        const permission = new UserPermission(await authorize(room.documentId, connection.credentials))
+        if (permission.userId !== connection.permission.userId || permission.role !== connection.permission.role) {
+          connection.socket.close(4403, 'Permission changed')
+        }
+      } catch (error) {
+        connection.socket.close(error.status >= 500 ? 1011 : 4403, 'Access unavailable')
       }
-    } catch (error) {
-      connection.socket.close(error.status >= 500 ? 1011 : 4403, 'Access unavailable')
-    }
-  }))
+    }),
+  )
   const active = peers.find((peer) => peer.socket.readyState === WebSocket.OPEN)
   if (active) await checkDocument(room.state, active.credentials)
 }
@@ -152,7 +157,9 @@ export class RoomService {
           }
         }
         room.checking = true
-        this.enqueue(room, () => revalidate(room)).finally(() => { room.checking = false })
+        this.enqueue(room, () => revalidate(room)).finally(() => {
+          room.checking = false
+        })
       }
     }, checkIntervalMs)
   }
@@ -161,7 +168,7 @@ export class RoomService {
   enqueue(room, task) {
     room.pending++
     room.tail = room.tail
-      .then(() => room.invalid ? undefined : task())
+      .then(() => (room.invalid ? undefined : task()))
       .catch((error) => invalidate(room, error))
       .finally(() => {
         room.pending--
@@ -179,14 +186,17 @@ export class RoomService {
     this.rooms.set(documentId, room)
     const connection = new Connection(socket, credentials, permission)
     socket.on('error', () => socket.terminate())
-    socket.on('pong', () => { connection.alive = true })
+    socket.on('pong', () => {
+      connection.alive = true
+    })
     socket.on('close', () => this.enqueue(room, () => leave(room, connection)))
     socket.on('message', (bytes, binary) => {
       if (!binary) return socket.close(4400, 'Binary messages required')
       if (connection.queuedBytes + bytes.length > maxBuffer) return socket.close(1013, 'Queue full')
       connection.queuedBytes += bytes.length
-      this.enqueue(room, () => handleMessage(room, connection, bytes))
-        .finally(() => { connection.queuedBytes -= bytes.length })
+      this.enqueue(room, () => handleMessage(room, connection, bytes)).finally(() => {
+        connection.queuedBytes -= bytes.length
+      })
     })
     this.enqueue(room, async () => {
       try {

@@ -5,6 +5,7 @@ import { CloudOff, RefreshCw } from '@lucide/vue'
 import { useAccount } from '../../storage/accounts.js'
 import AccountDialog from '../AccountDialog/AccountDialog.vue'
 
+const hasShareLink = () => new URLSearchParams(location.hash.slice(1)).has('share')
 const DocumentWorkspace = defineAsyncComponent(
   () => import('../DocumentWorkspace/DocumentWorkspace.vue'),
 )
@@ -34,7 +35,10 @@ const { user, ready, unavailable, checking, check, submit, logout, authenticated
           <RefreshCw />{{ checking ? '正在连接…' : '重新连接' }}
         </button>
       </section>
-      <AccountDialog v-else :submit="submit" />
+      <template v-else>
+        <p v-if="hasShareLink()" class="hint">登录后即可验证分享链接并打开文档</p>
+        <AccountDialog :submit="submit" />
+      </template>
     </div>
   </main>
 </template>
@@ -57,6 +61,11 @@ const { user, ready, unavailable, checking, check, submit, logout, authenticated
     750 27px Arial,
     sans-serif;
   letter-spacing: -1.2px;
+}
+.hint {
+  text-align: center;
+  margin-bottom: 16px;
+  color: var(--muted);
 }
 .state {
   display: grid;

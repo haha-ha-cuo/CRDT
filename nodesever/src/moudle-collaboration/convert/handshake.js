@@ -10,10 +10,11 @@ export function parseRequest(request) {
   }
   const bearer = protocols.find((p) => p.startsWith('bearer.'))?.slice(7)
   const authorization = request.headers.authorization || (bearer && `Bearer ${bearer}`)
-  const documentToken = request.headers['x-document-token']
-    || protocols.find((p) => p.startsWith('document.'))?.slice(9)
+  const documentToken =
+    request.headers['x-document-token'] || protocols.find((p) => p.startsWith('document.'))?.slice(9)
   if (!authorization) throw new ServiceError(401, 'User credentials required')
   const generation = Number(url.searchParams.get('generation') ?? 0)
   if (!Number.isSafeInteger(generation) || generation < 0) throw new ServiceError(400, 'Invalid generation')
-  return { documentId, credentials: { authorization, documentToken }, generation }
+  const expectedRole = url.searchParams.get('role')
+  return { documentId, credentials: { authorization, documentToken }, generation, expectedRole }
 }

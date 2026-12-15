@@ -1,77 +1,89 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import * as Y from 'yjs'
-import { openWorkspace } from './workspace.js'
-import { newId } from './identity.js'
+import { collaborationAvailable, openWorkspace } from './workspace.js'
+import { versionApi } from './versions.js'
+import { resolveGrant } from './sharing.js'
 import { useFiles } from './files.js'
+
+function documentInfo(file) {
+  return {
+    id: file.documentId,
+    role: file.role,
+    deleted: file.deletedAt,
+    title: file.title,
+    owner: file.ownerNickname,
+    shared: file.role !== 'owner',
+    updated: Date.parse(file.updatedAt),
+  }
+}
+
+function content(doc) {
+  return {
+    entry: doc,
+    cells: doc.getMap('cells'),
+    formats: doc.getMap('formats'),
+  }
+}
 
 export function useDocuments(user, request) {
   const server = useFiles(user, request)
-  const status = ref('connecting')
-  const synced = ref(false)
-  const loading = ref(true)
-  const failed = ref(false)
-  const documents = shallowRef([])
-  const peers = shallowRef([])
+  const userId = user.value.userId
+  const prefix = `gridly.${userId}.`
+  const available = ref(false)
+  const room = shallowRef(null)
+  const synced = computed(() => !!room.value)
+  const online = shallowRef([])
   const cursor = ref('A1')
   const activeId = ref(null)
   const opening = ref(false)
   const openError = ref('')
   const stars = ref([])
-  const active = computed(() => documents.value.find((d) => d.id === activeId.value && !d.deleted))
-  const online = computed(() => peers.value.filter((p) => p.documentId === activeId.value))
-  let workspace
+  const documents = computed(() => Array.from(server.files.value.values(), documentInfo))
+  const activeFile = shallowRef(null)
+  const status = computed(() => {
+    if (opening.value) return 'connecting'
+    return (activeId.value ? synced.value : available.value) ? 'connected' : 'disconnected'
+  })
+  const active = computed(() => {
+    const file = activeFile.value
+    if (!file || !room.value) return file
+    return {
+      ...file,
+      ...content(room.value.doc),
+      role: room.value.role,
+      versions: room.value.versions,
+    }
+  })
+  let controller
+  let retry
+  let poll
+  let checking = false
   let disposed = false
-  let contents
-  let navigation = 0
+  let documentToken
+  let draftKey
+  const pendingSeeds = new Map()
+  const lifetime = new AbortController()
 
-  function localKey(field) {
-    return `gridly.${workspace.storageName}.${user.value.id}.${field}`
-  }
-
-  // Keep an unfinished edit private to this tab until the document is authorized again.
   function saveDraft(id, draft) {
-    sessionStorage.setItem(localKey(`draft.${id}`), JSON.stringify(draft))
+    if (id === activeId.value && draftKey) sessionStorage.setItem(draftKey, JSON.stringify(draft))
   }
 
   function takeDraft(id) {
-    const key = localKey(`draft.${id}`)
-    const draft = sessionStorage.getItem(key)
+    if (id !== activeId.value || !draftKey) return
+    const draft = sessionStorage.getItem(draftKey)
     if (!draft) return
-    sessionStorage.removeItem(key)
+    sessionStorage.removeItem(draftKey)
     return JSON.parse(draft)
   }
 
   function loadStars() {
-    stars.value = JSON.parse(localStorage.getItem(localKey('stars')) || '[]')
+    stars.value = JSON.parse(localStorage.getItem(prefix + 'stars') || '[]')
   }
 
   function star(id) {
     stars.value = stars.value.includes(id)
       ? stars.value.filter((key) => key !== id)
       : [id, ...stars.value]
-    localStorage.setItem(localKey('stars'), JSON.stringify(stars.value))
-  }
-
-  function refresh() {
-    const list = []
-    for (const file of server.files.value.values()) {
-      const id = file.documentId
-      const entry = synced.value ? contents?.get(id) : null
-      list.push({
-        id,
-        entry,
-        role: file.role,
-        deleted: file.deletedAt,
-        title: file.title,
-        owner: entry?.get('ownerName') || file.ownerId,
-        shared: file.role !== 'owner',
-        updated: Math.max(Date.parse(file.updatedAt), entry?.get('updated') || 0),
-        cells: entry?.get('cells'),
-        formats: entry?.get('formats'),
-        versions: entry?.get('versions')?.toArray() || [],
-      })
-    }
-    documents.value = list.sort((a, b) => b.updated - a.updated)
+    localStorage.setItem(prefix + 'stars', JSON.stringify(stars.value))
   }
 
   function navigate(id) {
@@ -82,165 +94,211 @@ export function useDocuments(user, request) {
     history.pushState(null, '', url)
   }
 
-  async function choose(id, fromHistory = false) {
-    const version = ++navigation
+  function leave() {
+    clearTimeout(retry)
+    room.value = null
+    activeFile.value = null
+    documentToken = null
+    controller?.abort()
+    controller = null
+    online.value = []
+    draftKey = null
+  }
+
+  function disconnected(id, error) {
+    const viaShare = !!documentToken
+    leave()
     opening.value = false
-    openError.value = ''
+    if (error.status === 4403) {
+      choose(id, true)
+      return
+    }
+    if ([400, 401, 403, 404, 4400].includes(error.status)) {
+      if (viaShare && error.status === 403) {
+        openError.value = '分享访问已失效，请重新打开原分享链接或联系文档所有者'
+      } else {
+        openError.value = error.status === 4400 ? '文档同步失败，请重新打开' : error.message
+      }
+      server.reload()
+      return
+    }
+    openError.value =
+      error.status === 4409
+        ? '文档版本已更新，正在重新加载…'
+        : '协作服务已断开，正在重新验证权限并连接…'
+    retry = setTimeout(() => choose(id, true), error.status === 4409 ? 250 : 2500)
+  }
+
+  function seed(session, id) {
+    const key = prefix + 'new.' + id
+    const data = pendingSeeds.get(id) || JSON.parse(sessionStorage.getItem(key))
+    if (!data) return
+    pendingSeeds.delete(id)
+    sessionStorage.removeItem(key)
+    if (session.role !== 'owner' || session.generation !== 0) return
+    const doc = session.doc
+    const values = doc.getMap('cells')
+    const styles = doc.getMap('formats')
+    if (values.size || styles.size) return
+    doc.transact(() => {
+      for (const [address, value] of data.cells) values.set(address, value)
+      for (const [address, value] of data.formats) styles.set(address, value)
+    })
+  }
+
+  async function choose(id, fromHistory = false) {
+    if (disposed) return
+    leave()
     if (!fromHistory) navigate(id)
     activeId.value = id
     cursor.value = 'A1'
+    opening.value = false
+    openError.value = ''
     if (!id) {
-      server.reload()
+      refresh()
       return
     }
     if (!/^[a-z0-9-]+$/i.test(id)) {
       openError.value = '文档地址无效'
       return
     }
+    controller = new AbortController()
+    const { signal } = controller
     opening.value = true
     try {
-      await server.detail(id)
-    } catch (e) {
-      if (version !== navigation) return
-      openError.value = e.message
-      server.reload()
+      const grant = await resolveGrant(id, userId, request, signal)
+      if (signal.aborted) return
+      documentToken = grant
+      const file = await server.detail(id, grant)
+      if (signal.aborted) return
+      const session = await openWorkspace(id, userId, signal, {
+        documentToken: grant,
+        onClose: (error) => disconnected(id, error),
+        onPeers: (peers) => {
+          online.value = peers
+        },
+      })
+      if (signal.aborted) return
+      activeFile.value = documentInfo(file)
+      seed(session, id)
+      session.versions = versionApi(id, request, grant, session, signal, () => choose(id, true))
+      draftKey = 'draft.' + session.cacheKey
+      room.value = session
+      available.value = true
+    } catch (error) {
+      if (!signal.aborted) disconnected(id, error)
     } finally {
-      if (version === navigation) opening.value = false
+      if (!signal.aborted) opening.value = false
     }
   }
 
   function fromUrl() {
-    const id = new URLSearchParams(location.search).get('doc')
-    choose(id, true)
-  }
-
-  function workbook(data) {
-    const entry = new Y.Map()
-    entry.set('cells', new Y.Map(data.cells))
-    entry.set('formats', new Y.Map(data.formats))
-    entry.set('versions', new Y.Array())
-    return entry
+    choose(new URLSearchParams(location.search).get('doc'), true)
   }
 
   async function add(title, data = {}) {
-    if (!synced.value) throw new Error('协作服务未连接，暂时无法创建表格')
-    const entry = workbook(data)
-    entry.set('ownerName', user.value.name)
+    if (!(await collaborationAvailable())) {
+      available.value = false
+      throw new Error('协作服务未连接，暂时无法创建表格')
+    }
+    if (disposed) throw new Error('登录状态已变化')
+    const cells = Array.from(data.cells ?? [])
+    const formats = Array.from(data.formats ?? [])
     const file = await server.create(title)
-    contents.set(file.documentId, entry)
+    if (cells.length || formats.length) {
+      // Keep template/import data until the newly allocated room is authenticated and synced.
+      try {
+        sessionStorage.setItem(
+          prefix + 'new.' + file.documentId,
+          JSON.stringify({ cells, formats }),
+        )
+      } catch {
+        pendingSeeds.set(file.documentId, { cells, formats })
+      }
+    }
     return file.documentId
   }
 
-  function initialize(doc) {
-    if (!synced.value || doc.role !== 'owner' || doc.deleted || contents.has(doc.id)) return
-    const entry = workbook({})
-    entry.set('ownerName', user.value.name)
-    contents.set(doc.id, entry)
-  }
-
-  function snapshot(doc, name) {
-    const versions = doc.entry.get('versions')
-    versions.unshift([
-      {
-        id: newId(),
-        name,
-        time: Date.now(),
-        author: user.value.name,
-        cells: Array.from(doc.cells),
-        formats: Array.from(doc.formats),
-      },
-    ])
-  }
-
-  function restore(doc, version) {
-    workspace.doc.transact(() => {
-      snapshot(doc, '恢复前备份')
-      for (const key of ['cells', 'formats']) {
-        doc[key].clear()
-        for (const [address, value] of version[key]) doc[key].set(address, value)
-      }
-      doc.entry.set('updated', Date.now())
-    })
+  async function readContent(file) {
+    if (file.entry) return file
+    const session = await openWorkspace(file.id, userId, lifetime.signal)
+    try {
+      const { cells, formats } = content(session.doc)
+      return { ...file, cells: new Map(cells), formats: new Map(formats) }
+    } finally {
+      session.close()
+    }
   }
 
   async function mutate(doc, key, value) {
     try {
-      await server.update(doc.id, key, value)
+      const file = await server.update(doc.id, key, value)
+      if (key === 'title' && doc.id === activeId.value) activeFile.value = documentInfo(file)
     } catch (e) {
       if ([403, 404, 409].includes(e.status)) server.reload()
       throw e
     }
     if (key === 'purge') {
-      contents.delete(doc.id)
+      pendingSeeds.delete(doc.id)
+      sessionStorage.removeItem(prefix + 'new.' + doc.id)
       if (stars.value.includes(doc.id)) star(doc.id)
-    } else {
-      contents.get(doc.id)?.set('metadataRevision', newId())
     }
+  }
+
+  async function refresh() {
+    if (disposed) return
+    const id = activeId.value
+    if (id) {
+      const session = room.value
+      if (!session) return
+      try {
+        const file = await server.detail(id, documentToken)
+        if (room.value !== session) return
+        if (file.role !== session.role) return choose(id, true)
+        activeFile.value = documentInfo(file)
+      } catch (error) {
+        if (room.value === session) disconnected(id, error)
+      }
+      return
+    }
+    if (!server.loading.value) server.reload()
+    if (checking) return
+    checking = true
+    const reachable = await collaborationAvailable()
+    if (!activeId.value) available.value = reachable
+    checking = false
   }
 
   function navigateStorage(event) {
-    if (event.key === localKey('stars')) loadStars()
+    if (event.key === prefix + 'stars') loadStars()
   }
 
-  function contentChanged(events, transaction) {
-    refresh()
-    if (
-      !transaction.local &&
-      events.some(
-        (event) => event.target === contents || event.keysChanged?.has('metadataRevision'),
-      )
-    )
-      server.reload()
-  }
-
-  onMounted(async () => {
-    try {
-      workspace = openWorkspace({
-        onConnectionStatus: (value) => (status.value = value),
-        onSynced: (value) => (synced.value = value),
-        onPeers: (value) => (peers.value = value),
-      })
-      contents = workspace.doc.getMap('fileContents')
-      await workspace.ready
-      if (disposed) return
-      loadStars()
-      fromUrl()
-      contents.observeDeep(contentChanged)
-      window.addEventListener('popstate', fromUrl)
-      window.addEventListener('storage', navigateStorage)
-      window.addEventListener('focus', server.reload)
-    } catch {
-      failed.value = true
-    } finally {
-      loading.value = false
-    }
+  onMounted(() => {
+    loadStars()
+    fromUrl()
+    window.addEventListener('popstate', fromUrl)
+    window.addEventListener('storage', navigateStorage)
+    window.addEventListener('focus', refresh)
+    poll = setInterval(refresh, 8000)
   })
-
-  watch(server.files, refresh)
-  watch(synced, (connected) => {
-    refresh()
-    if (connected && !loading.value) choose(activeId.value, true)
+  watch([room, cursor, user], ([session, cell, account]) => {
+    session?.setPresence({ cell, name: account.name })
   })
-  watch(
-    [() => synced.value && !opening.value && !openError.value && active.value?.id, cursor, user],
-    ([documentId, cell, account]) => {
-      workspace?.setPresence(documentId ? { documentId, cell, name: account.name } : {})
-    },
-  )
   onUnmounted(() => {
     disposed = true
-    navigation++
+    clearInterval(poll)
+    lifetime.abort()
+    leave()
     server.reset()
-    window.removeEventListener('focus', server.reload)
+    window.removeEventListener('focus', refresh)
     window.removeEventListener('popstate', fromUrl)
     window.removeEventListener('storage', navigateStorage)
-    contents?.unobserveDeep(contentChanged)
-    workspace?.close()
   })
   return {
     documents,
     status,
     synced,
+    available,
     cursor,
     online,
     activeId,
@@ -249,18 +307,14 @@ export function useDocuments(user, request) {
     openError,
     fileLoading: server.loading,
     fileError: server.error,
-    reload: server.reload,
-    initialize,
+    reload: refresh,
     saveDraft,
     takeDraft,
     stars,
-    loading,
-    failed,
     star,
     choose,
     add,
-    snapshot,
-    restore,
+    readContent,
     mutate,
   }
 }

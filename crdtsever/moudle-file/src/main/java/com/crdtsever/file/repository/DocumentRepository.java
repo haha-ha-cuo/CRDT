@@ -14,6 +14,7 @@ public class DocumentRepository {
     private static final String FIELDS =
             """
             SELECT d.文档编号, d.文档标题, d.文档类型, d.所有者编号,
+                   (SELECT 用户昵称 FROM UserAccount u WHERE u.用户编号 = d.所有者编号) AS owner_nickname,
                    CASE WHEN d.所有者编号 = :user THEN 'owner' ELSE m.权限角色 END AS user_role,
                    d.创建时间, d.修改时间, d.删除时间
             """;
@@ -34,7 +35,8 @@ public class DocumentRepository {
                                 rs.getTimestamp("创建时间").toInstant(),
                                 rs.getTimestamp("修改时间").toInstant(),
                                 deleted == null ? null : deleted.toInstant());
-                return new DocumentAccessDO(doc, rs.getString("user_role"));
+                return new DocumentAccessDO(
+                        doc, rs.getString("owner_nickname"), rs.getString("user_role"));
             };
 
     private final JdbcClient db;
@@ -78,6 +80,10 @@ public class DocumentRepository {
         db.sql("INSERT INTO Document (文档编号, 文档标题, 文档类型, 所有者编号) VALUES (?, ?, ?, ?)")
                 .params(id, title, type, owner)
                 .update();
+    }
+
+    public void markContentChanged(String id) {
+        db.sql("UPDATE Document SET 修改时间 = CURRENT_TIMESTAMP(6) WHERE 文档编号 = ?").param(id).update();
     }
 
     public void rename(String id, String title) {

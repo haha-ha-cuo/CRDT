@@ -7,6 +7,7 @@ import com.crdtsever.admin.api.dto.DocumentGrant;
 import com.crdtsever.admin.api.dto.Member;
 import com.crdtsever.admin.api.dto.MemberPage;
 import com.crdtsever.admin.api.dto.ShareLink;
+import com.crdtsever.admin.api.dto.ShareLinkSummary;
 import com.crdtsever.admin.config.AdminProperties;
 import com.crdtsever.admin.convert.AdminConvert;
 import com.crdtsever.admin.repository.MemberRepository;
@@ -21,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -66,9 +68,7 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(readOnly = true)
     public MemberPage members(String documentId, String actorId, int page, int pageSize) {
-        if (!documents.requireActive(documentId, actorId).getOwnerId().equals(actorId)) {
-            throw new ResponseStatusException(FORBIDDEN, "仅所有者可查询成员");
-        }
+        requireOwner(documentId, actorId);
         if (page < 1 || pageSize < 1 || pageSize > 100) {
             throw new ResponseStatusException(BAD_REQUEST, "分页参数不合法");
         }
@@ -110,6 +110,21 @@ public class AdminServiceImpl implements AdminService {
         if (!members.remove(documentId, userId)) {
             throw new ResponseStatusException(NOT_FOUND, "成员不存在");
         }
+    }
+
+    private void requireOwner(String documentId, String actorId) {
+        if (!documents.requireActive(documentId, actorId).getOwnerId().equals(actorId)) {
+            throw new ResponseStatusException(FORBIDDEN, "仅所有者可查询成员和分享链接");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ShareLinkSummary> activeLinks(String documentId, String actorId) {
+        requireOwner(documentId, actorId);
+        return shares.activeLinks(documentId, System.currentTimeMillis()).stream()
+                .map(AdminConvert::toSummary)
+                .toList();
     }
 
     @Override

@@ -24,6 +24,7 @@ export function attachWebSocket(server, rooms) {
     try {
       const access = parseRequest(request)
       const permission = new UserPermission(await authorize(access.documentId, access.credentials))
+      if (access.expectedRole && access.expectedRole !== permission.role) return reject(socket, 409)
       if (socket.destroyed) return
       sockets.handleUpgrade(request, socket, head, (ws) => {
         socket.off('error', onError)

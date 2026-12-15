@@ -4,20 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "node --env-file=config.env src/server.js"
+    "start": "node --env-file=config.env --env-file-if-exists=../crdtsever/src/.env src/server.js"
   },
   "dependencies": {
-    "@y/websocket-server": "0.1.1",
     "lib0": "^0.2.120",
     "ws": "^8.18.0",
-    "y-leveldb": "^0.2.0",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
-  },
-  "overrides": {
-    "@y/websocket-server": {
-      "ws": "$ws",
-      "y-leveldb": "$y-leveldb"
-    }
   }
 }

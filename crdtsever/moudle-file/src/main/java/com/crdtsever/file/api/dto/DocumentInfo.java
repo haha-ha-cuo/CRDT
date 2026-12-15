@@ -13,6 +13,7 @@ public class DocumentInfo {
     private String title;
     private String type;
     private String ownerId;
+    private String ownerNickname;
     private String role;
     private Instant createdAt;
     private Instant updatedAt;

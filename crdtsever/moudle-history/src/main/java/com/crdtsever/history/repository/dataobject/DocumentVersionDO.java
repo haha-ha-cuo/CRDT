@@ -13,6 +13,7 @@ public class DocumentVersionDO {
     private long snapshotId;
     private String name;
     private String userId;
+    private String creatorNickname;
     private Instant createdAt;
     private long throughSeq;
 }

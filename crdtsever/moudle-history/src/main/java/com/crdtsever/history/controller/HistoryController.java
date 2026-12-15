@@ -39,8 +39,10 @@ public class HistoryController {
     VersionRespVO save(
             @PathVariable String documentId,
             @RequestHeader HttpHeaders headers,
+            @RequestParam(required = false) Long generation,
             @RequestBody VersionCreateReqVO body) {
-        return HistoryConvert.toResponse(history.save(access(documentId, headers), body.getName()));
+        return HistoryConvert.toResponse(
+                history.save(access(documentId, headers), body.getName(), generation));
     }
 
     @GetMapping("/{versionId}")
@@ -53,10 +55,12 @@ public class HistoryController {
 
     @PostMapping("/{versionId}/restore")
     RestoreRespVO restore(
+            @RequestParam(required = false) Long generation,
             @PathVariable String documentId,
             @PathVariable String versionId,
             @RequestHeader HttpHeaders headers) {
-        return HistoryConvert.toResponse(history.restore(access(documentId, headers), versionId));
+        return HistoryConvert.toResponse(
+                history.restore(access(documentId, headers), versionId, generation));
     }
 
     private HistoryAccess access(String id, HttpHeaders headers) {

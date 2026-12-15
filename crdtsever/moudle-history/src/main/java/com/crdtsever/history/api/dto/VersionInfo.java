@@ -12,6 +12,7 @@ public class VersionInfo {
     private String versionId;
     private String name;
     private String userId;
+    private String creatorNickname;
     private Instant createdAt;
     private long throughSeq;
 }

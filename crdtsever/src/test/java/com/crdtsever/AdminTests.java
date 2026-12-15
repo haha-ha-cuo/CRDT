@@ -80,6 +80,11 @@ class AdminTests {
                 .andExpect(jsonPath("$.data.items[0].email").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.data.items[0].phone").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.data.items[0].userId").value(readerId));
+        mvc.perform(get(links).header(AUTH, reader)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/file?scope=shared").header(AUTH, reader))
+                .andExpect(
+                        jsonPath("$.data.items[0].ownerNickname")
+                                .value(users.me(owner).getNickname()));
         mvc.perform(get(members).header(AUTH, reader)).andExpect(status().isForbidden());
         mvc.perform(
                         post(links)
@@ -121,6 +126,13 @@ class AdminTests {
                                                         "{\"role\":\"view\",\"expiresAt\":\"%s\"}"
                                                                 .formatted(expiry)))
                                 .andExpect(status().isCreated()));
+        mvc.perform(get(links).header(AUTH, owner))
+                .andExpect(jsonPath("$.data[0].linkId").value(limited.get("linkId").asString()))
+                .andExpect(jsonPath("$.data[0].role").value("view"))
+                .andExpect(jsonPath("$.data[0].expiresAt").value(expiry))
+                .andExpect(jsonPath("$.data[0].createdAt").exists())
+                .andExpect(jsonPath("$.data[0].token").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.data[0].tokenDigest").doesNotHaveJsonPath());
         String limitedToken = limited.get("token").asString();
         redeem(limitedToken)
                 .andExpect(jsonPath("$.data.expiresAt").value(expiry))
@@ -181,6 +193,7 @@ class AdminTests {
         String renewed = data(redeem(token)).get("documentToken").asString();
         mvc.perform(delete(links + "/" + link.get("linkId").asString()).header(AUTH, owner))
                 .andExpect(status().isOk());
+        mvc.perform(get(links).header(AUTH, owner)).andExpect(jsonPath("$.data").isEmpty());
         decision(renewed).andExpect(status().isForbidden());
         redeem(token).andExpect(status().isForbidden());
     }

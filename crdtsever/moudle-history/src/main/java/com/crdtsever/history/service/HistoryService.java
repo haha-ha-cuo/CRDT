@@ -7,9 +7,9 @@ import com.crdtsever.history.api.dto.SnapshotHead;
 import com.crdtsever.history.api.dto.VersionInfo;
 
 public interface HistoryService extends HistoryApi {
-    VersionInfo save(HistoryAccess access, String name);
+    VersionInfo save(HistoryAccess access, String name, Long generation);
 
-    RestoreResult restore(HistoryAccess access, String versionId);
+    RestoreResult restore(HistoryAccess access, String versionId, Long expectedGeneration);
 
     long append(
             HistoryAccess access, String updateId, String userId, byte[] update, long generation);

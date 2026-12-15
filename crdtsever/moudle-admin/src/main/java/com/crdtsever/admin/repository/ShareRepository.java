@@ -3,6 +3,8 @@ package com.crdtsever.admin.repository;
 import com.crdtsever.admin.repository.dataobject.ActiveLinkDO;
 import com.crdtsever.admin.repository.dataobject.DocumentGrantDO;
 import com.crdtsever.admin.repository.dataobject.DocumentShareLinkDO;
+import com.crdtsever.admin.repository.dataobject.ShareLinkSummaryDO;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -13,6 +15,24 @@ public class ShareRepository {
 
     public ShareRepository(JdbcClient db) {
         this.db = db;
+    }
+
+    public List<ShareLinkSummaryDO> activeLinks(String documentId, long now) {
+        return db.sql(
+                        """
+                SELECT 链接编号, 权限角色, 创建时间, 过期时间 FROM DocumentShareLink
+                WHERE 文档编号 = ? AND 撤销时间 IS NULL AND (过期时间 IS NULL OR 过期时间 > ?)
+                ORDER BY 创建时间 DESC, 链接编号
+                """)
+                .params(documentId, now)
+                .query(
+                        (rs, row) ->
+                                new ShareLinkSummaryDO(
+                                        rs.getString("链接编号"),
+                                        rs.getString("权限角色"),
+                                        rs.getTimestamp("创建时间").toInstant(),
+                                        rs.getObject("过期时间", Long.class)))
+                .list();
     }
 
     public void create(DocumentShareLinkDO link) {

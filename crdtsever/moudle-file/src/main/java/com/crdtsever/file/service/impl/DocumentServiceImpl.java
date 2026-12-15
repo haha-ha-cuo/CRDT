@@ -74,12 +74,17 @@ public class DocumentServiceImpl implements DocumentService {
                 row.getRole() != null
                         ? row.getRole()
                         : shares.requireRole(documentId, userId, documentToken);
-        return DocumentConvert.toInfo(row.getDocument(), role);
+        return DocumentConvert.toInfo(row, role);
     }
 
     @Override
     public void lockOwnedDocument(String documentId, String userId) {
         requireOwner(documentId, userId, false);
+    }
+
+    @Override
+    public void markContentChanged(String documentId) {
+        documents.markContentChanged(documentId);
     }
 
     @Override

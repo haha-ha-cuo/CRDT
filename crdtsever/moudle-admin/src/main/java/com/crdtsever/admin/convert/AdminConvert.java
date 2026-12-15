@@ -5,12 +5,16 @@ import com.crdtsever.admin.api.dto.DocumentGrant;
 import com.crdtsever.admin.api.dto.Member;
 import com.crdtsever.admin.api.dto.MemberPage;
 import com.crdtsever.admin.api.dto.ShareLink;
+import com.crdtsever.admin.api.dto.ShareLinkSummary;
 import com.crdtsever.admin.controller.vo.AccessDecisionRespVO;
 import com.crdtsever.admin.controller.vo.DocumentGrantRespVO;
 import com.crdtsever.admin.controller.vo.MemberPageRespVO;
 import com.crdtsever.admin.controller.vo.MemberRespVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRespVO;
+import com.crdtsever.admin.controller.vo.ShareLinkSummaryRespVO;
 import com.crdtsever.admin.repository.dataobject.MemberProfileDO;
+import com.crdtsever.admin.repository.dataobject.ShareLinkSummaryDO;
+import java.time.Instant;
 
 public final class AdminConvert {
     private AdminConvert() {}
@@ -37,6 +41,19 @@ public final class AdminConvert {
     public static MemberPageRespVO toResponse(MemberPage page) {
         var items = page.getItems().stream().map(AdminConvert::toResponse).toList();
         return new MemberPageRespVO(items, page.getTotal(), page.getPage(), page.getPageSize());
+    }
+
+    public static ShareLinkSummary toSummary(ShareLinkSummaryDO row) {
+        return new ShareLinkSummary(
+                row.getLinkId(),
+                row.getRole(),
+                row.getCreatedAt(),
+                row.getExpiresAt() == null ? null : Instant.ofEpochMilli(row.getExpiresAt()));
+    }
+
+    public static ShareLinkSummaryRespVO toResponse(ShareLinkSummary link) {
+        return new ShareLinkSummaryRespVO(
+                link.getLinkId(), link.getRole(), link.getCreatedAt(), link.getExpiresAt());
     }
 
     public static ShareLinkRespVO toResponse(ShareLink link) {

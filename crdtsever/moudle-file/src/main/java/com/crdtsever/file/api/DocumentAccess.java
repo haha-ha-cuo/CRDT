@@ -10,4 +10,6 @@ public interface DocumentAccess {
     DocumentInfo lockActive(String documentId, String userId, String documentToken);
 
     void lockOwnedDocument(String documentId, String userId);
+
+    void markContentChanged(String documentId);
 }

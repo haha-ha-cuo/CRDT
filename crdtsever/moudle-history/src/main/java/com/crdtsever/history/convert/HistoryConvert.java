@@ -43,6 +43,7 @@ public final class HistoryConvert {
                 row.getVersionId(),
                 row.getName(),
                 row.getUserId(),
+                row.getCreatorNickname(),
                 row.getCreatedAt(),
                 row.getThroughSeq());
     }
@@ -68,6 +69,7 @@ public final class HistoryConvert {
                 version.getVersionId(),
                 version.getName(),
                 version.getUserId(),
+                version.getCreatorNickname(),
                 version.getCreatedAt(),
                 version.getThroughSeq());
     }

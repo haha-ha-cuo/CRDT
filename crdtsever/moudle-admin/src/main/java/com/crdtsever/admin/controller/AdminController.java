@@ -8,9 +8,11 @@ import com.crdtsever.admin.controller.vo.MemberRoleReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkCreateReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRedeemReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRespVO;
+import com.crdtsever.admin.controller.vo.ShareLinkSummaryRespVO;
 import com.crdtsever.admin.convert.AdminConvert;
 import com.crdtsever.admin.service.AdminService;
 import com.crdtsever.user.api.UserIdentity;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -65,6 +67,15 @@ public class AdminController {
             @PathVariable String userId,
             @RequestHeader(value = "Authorization", required = false) String auth) {
         admin.removeMember(documentId, identity.requireUserId(auth), userId);
+    }
+
+    @GetMapping("/share-links")
+    List<ShareLinkSummaryRespVO> activeLinks(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        return admin.activeLinks(documentId, identity.requireUserId(auth)).stream()
+                .map(AdminConvert::toResponse)
+                .toList();
     }
 
     @PostMapping("/share-links")

@@ -1,13 +1,26 @@
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { clearGrants } from './sharing.js'
 import { validAccount } from './identity.js'
 
 const tokenKey = 'gridly.accessToken'
 
-async function request(path, method, body, token) {
-  const service = path.startsWith('/file') ? '文档' : '账号'
+export function accessToken() {
+  return sessionStorage.getItem(tokenKey)
+}
+
+async function request(path, method, body, token, documentToken) {
+  const service = path.startsWith('/user')
+    ? '账号'
+    : path.startsWith('/admin')
+      ? '分享'
+      : path.startsWith('/history')
+        ? '版本'
+        : '文档'
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+
+  if (documentToken) headers['X-Document-Token'] = documentToken
 
   let response
   let result
@@ -58,14 +71,15 @@ export function useAccount(warn) {
 
   function clearSession() {
     generation++
+    clearGrants()
     sessionStorage.removeItem(tokenKey)
     user.value = null
   }
 
-  async function call(path, method, body, token) {
+  async function call(path, method, body, token, documentToken) {
     const version = generation
     try {
-      const data = await request(path, method, body, token)
+      const data = await request(path, method, body, token, documentToken)
       if (version !== generation) throw new Error('登录状态已变化')
       return data
     } catch (error) {
@@ -82,10 +96,10 @@ export function useAccount(warn) {
     }
   }
 
-  function authenticated(path, method, body) {
+  function authenticated(path, method, body, documentToken) {
     const token = sessionStorage.getItem(tokenKey)
     if (!token || !user.value) throw new Error('请重新登录')
-    return call(path, method, body, token)
+    return call(path, method, body, token, documentToken)
   }
 
   async function check() {

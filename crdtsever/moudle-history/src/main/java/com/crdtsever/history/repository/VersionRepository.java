@@ -12,11 +12,12 @@ public class VersionRepository {
     private static final String TABLES =
             """
             FROM DocumentVersion v JOIN DocumentSnapshot s ON v.快照编号 = s.快照编号
+            JOIN UserAccount u ON u.用户编号 = v.创建者编号
             WHERE s.文档编号 = ?
             """;
     private static final String SELECT =
             """
-            SELECT v.版本编号, v.快照编号, v.版本名称, v.创建者编号, v.创建时间, v.版本截止序号
+            SELECT v.版本编号, v.快照编号, v.版本名称, v.创建者编号, u.用户昵称, v.创建时间, v.版本截止序号
             """
                     + TABLES;
     private static final RowMapper<DocumentVersionDO> MAPPER =
@@ -26,6 +27,7 @@ public class VersionRepository {
                             rs.getLong("快照编号"),
                             rs.getString("版本名称"),
                             rs.getString("创建者编号"),
+                            rs.getString("用户昵称"),
                             rs.getTimestamp("创建时间").toInstant(),
                             rs.getLong("版本截止序号"));
 

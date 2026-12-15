@@ -208,6 +208,12 @@ h2 {
   width: 16px;
   height: 16px;
 }
+.shared-role {
+  flex: none;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .shared {
   width: 15px;
   color: var(--muted);

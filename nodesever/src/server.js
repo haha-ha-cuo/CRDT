@@ -1,11 +1,11 @@
 import http from 'node:http'
-import { host, port, springUrl } from './config/server.js'
+import { host, port } from './config/server.js'
 import { healthCheck } from './common/health.js'
 import { startCollaboration } from './moudle-collaboration/api/index.js'
 import { getDocumentState } from './moudle-spreadsheet/api/index.js'
 
 const server = http.createServer((request, response) => {
-  if (springUrl && request.method === 'GET' && request.url.startsWith('/documents/')) {
+  if (request.method === 'GET' && request.url.startsWith('/documents/')) {
     return getDocumentState(request, response)
   }
   if (request.url === '/' || request.url === '/health') return healthCheck(request, response)
@@ -18,8 +18,7 @@ server.on('error', (error) => {
   process.exit(1)
 })
 server.listen(port, host, () => {
-  const mode = springUrl ? 'Spring' : 'local'
-  console.log(`Yjs server listening on ${host}:${port} (${mode})`)
+  console.log(`Yjs server listening on ${host}:${port} (Spring)`)
 })
 
 let stopping = false

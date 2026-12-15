@@ -83,10 +83,10 @@ function actions(doc) {
       ]
     : [
         own && ['rename', '重命名', Pencil],
-        doc.entry && ['duplicate', '创建副本', Copy],
-        ['share', '文档地址', Share2],
-        doc.entry && ['versions', '版本历史', History],
-        doc.entry && ['export', '导出 .xlsx', Download],
+        props.synced && ['duplicate', '创建副本', Copy],
+        ['share', own ? '分享' : '文档地址', Share2],
+        props.synced && ['versions', '版本历史', History],
+        props.synced && ['export', '导出 .xlsx', Download],
         own && ['delete', '移到回收站', Trash2],
       ]
   return options.filter(Boolean).map(([key, label, icon]) => ({
@@ -250,7 +250,9 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
             >
               <span class="file-icon"><FileSpreadsheet /></span>
               <span class="truncate">{{ doc.title }}</span>
-              <Users v-if="doc.shared" class="shared" />
+              <span v-if="doc.shared" class="row shared-role"
+                ><Users class="shared" />{{ doc.role === 'view' ? '仅查看' : '可编辑' }}</span
+              >
             </button>
             <span class="owner row"
               ><UserRound /><span class="truncate">{{
