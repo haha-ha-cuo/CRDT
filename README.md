@@ -4,6 +4,47 @@ Gridly 是使用 Vue 3、Naive UI 和 Lucide 构建的表格工作台。登录�
 
 后端 HTTP 接口统一使用 `/api/{模块名}` 前缀，路径、请求响应和错误码约定见 [API 接口规范](docs/api/API接口规范.md)。
 
+## Docker 部署（Linux x86_64）
+
+在仓库根目录运行以下命令。Docker Compose 会自动合并 `compose.yaml` 和 `compose.override.yaml`，从源码构建前端、Spring、Node 协作服务和 MySQL 8.4 四个镜像。首次构建需要联网，ARM 主机需要支持运行 `linux/amd64` 镜像。
+
+```sh
+docker compose up -d --build --wait
+```
+
+在使用 Colima 的 Mac 上，如果宿主机缺少 Compose 或 Buildx 插件，启动 Colima 后可在仓库根目录运行 `colima ssh -- docker compose up -d --build --wait`。下文的 `docker compose build` 同样可替换为 `colima ssh -- docker compose build`。导出镜像时，宿主机的 Docker CLI 需连接到同一个 Colima 实例。
+
+默认入口为 [http://127.0.0.1:8088](http://127.0.0.1:8088)。Nginx 统一代理公开 API 和协作 WebSocket，MySQL、Spring 和 Node 均未发布主机端口。可信局域网测试时，在启动命令前加 `GRIDLY_BIND=0.0.0.0 GRIDLY_PORT=8088`。公网使用前请配置 HTTPS 和访问控制。
+
+首次启动时，`init` 生成数据库密码和服务密钥，正常退出码为 0。MySQL 在新数据卷中执行 `crdtsever/sql/setup/` 下的四份建表文件，初始没有账号和文档。已有数据卷会保留原数据，不会自动执行迁移。用 `docker compose ps -a` 检查状态，用 `docker compose down` 停止。备份或迁移时请同时保留数据库卷和三个密钥卷，`down -v` 会删除这些卷。
+
+### 在项目根目录生成离线包
+
+在 macOS 的 zsh 或 Bash 中运行以下命令。如果上一步已构建镜像，可以跳过 `docker compose build`。根目录的 `docker/` 已加入 Git 忽略列表，交付时只需上传该目录内的三个文件。镜像包不含数据库卷和运行时密钥。
+
+```sh
+(
+  set -eo pipefail
+  docker compose build
+  mkdir -p docker
+  cp compose.yaml docker/
+  docker image save --platform linux/amd64 gridly-db:amd64 gridly-api:amd64 gridly-collab:amd64 gridly-web:amd64 | gzip -1 > docker/gridly-linux-amd64.tar.gz
+  cd docker
+  shasum -a 256 gridly-linux-amd64.tar.gz compose.yaml > SHA256SUMS
+)
+```
+
+### 在服务器离线启动
+
+将三个文件放到服务器的 `/opt/Gridly`，使用有 Docker 权限的账号执行以下命令。默认只允许服务器本机访问。
+
+```sh
+cd /opt/Gridly &&
+  sha256sum -c SHA256SUMS &&
+  docker load -i gridly-linux-amd64.tar.gz &&
+  docker compose -f compose.yaml up -d --no-build --wait
+```
+
 ## 日常本机验收
 
 首次使用先按下文初始化 MySQL（包括 `history.sql`），在 `frontend/` 和 `nodesever/` 分别执行一次 `npm ci`。Spring 和 Node 需要同一个随机服务密钥。在仓库根目录执行一次下列命令，仅在本机生成配置，已有文件会保留。

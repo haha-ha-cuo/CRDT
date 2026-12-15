@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!config.env
+!src/
+**/.env*
+**/.DS_Store

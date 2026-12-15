@@ -1,0 +1,136 @@
+name: gridly
+
+x-service: &service
+  platform: linux/amd64
+  restart: unless-stopped
+  pull_policy: never
+
+services:
+  init:
+    <<: *service
+    image: gridly-api:amd64
+    restart: "no"
+    network_mode: none
+    user: "0:0"
+    volumes:
+      - root-key:/keys/root
+      - database-key:/keys/db
+      - service-key:/keys/service
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        for file in /keys/root/password /keys/db/spring.datasource.password /keys/service/crdt.admin.node-service-token; do
+          if [ ! -s "$$file" ]; then
+            value=$$(openssl rand -hex 32)
+            printf '%s' "$$value" > "$$file.tmp"
+            chmod 0444 "$$file.tmp"
+            mv "$$file.tmp" "$$file"
+          fi
+        done
+
+  db:
+    <<: *service
+    image: gridly-db:amd64
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_DATABASE: crdt
+      MYSQL_USER: gridly
+      MYSQL_PASSWORD_FILE: /keys/db/spring.datasource.password
+      MYSQL_ROOT_PASSWORD_FILE: /keys/root/password
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - database:/var/lib/mysql
+      - root-key:/keys/root:ro
+      - database-key:/keys/db:ro
+    networks: [storage]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$$(cat /keys/db/spring.datasource.password)" mysql -h127.0.0.1 -ugridly crdt -e 'SELECT 1 FROM DocumentVersion LIMIT 1'
+      start_period: 90s
+      interval: 5s
+      timeout: 5s
+      retries: 18
+
+  api:
+    <<: *service
+    image: gridly-api:amd64
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/crdt
+      SPRING_DATASOURCE_USERNAME: gridly
+      SPRING_CONFIG_IMPORT: configtree:/keys/db/,configtree:/keys/service/
+    volumes:
+      - database-key:/keys/db:ro
+      - service-key:/keys/service:ro
+    networks: [storage, app]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /api/user/me HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          read -r proto status rest <&3
+          test "$$status" = 401
+      start_period: 45s
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  collab:
+    <<: *service
+    image: gridly-collab:amd64
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      SPRING_BASE_URL: http://api:8080
+    volumes:
+      - service-key:/keys/service:ro
+    networks: [app]
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export CRDT_NODE_SERVICE_TOKEN="$$(cat /keys/service/crdt.admin.node-service-token)"
+        exec node --env-file=config.env src/server.js
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:1234/health | grep -qx okay"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  web:
+    <<: *service
+    image: gridly-web:amd64
+    depends_on:
+      collab:
+        condition: service_healthy
+    ports:
+      - "${GRIDLY_BIND:-127.0.0.1}:${GRIDLY_PORT:-8088}:80"
+    networks: [app]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/collab/health | grep -qx okay"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+networks:
+  app:
+  storage:
+    internal: true
+
+volumes:
+  database:
+  root-key:
+  database-key:
+  service-key:

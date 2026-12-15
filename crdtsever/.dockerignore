@@ -1,0 +1,10 @@
+*
+!.mvn/
+!mvnw
+!pom.xml
+!moudle-*/
+!src/
+!sql/setup/
+**/target/
+**/.env*
+**/.DS_Store

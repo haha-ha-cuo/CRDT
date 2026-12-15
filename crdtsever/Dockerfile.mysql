@@ -1,0 +1,6 @@
+FROM mysql:8.4
+RUN printf '[client]\ndefault-character-set=utf8mb4\n' > /etc/mysql/conf.d/gridly.cnf
+COPY sql/setup/user.sql /docker-entrypoint-initdb.d/01-user.sql
+COPY sql/setup/document.sql /docker-entrypoint-initdb.d/02-document.sql
+COPY sql/setup/admin.sql /docker-entrypoint-initdb.d/03-admin.sql
+COPY sql/setup/history.sql /docker-entrypoint-initdb.d/04-history.sql

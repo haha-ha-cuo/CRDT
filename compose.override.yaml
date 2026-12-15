@@ -1,0 +1,11 @@
+services:
+  api:
+    build: ./crdtsever
+  db:
+    build:
+      context: ./crdtsever
+      dockerfile: Dockerfile.mysql
+  collab:
+    build: ./nodesever
+  web:
+    build: ./frontend
