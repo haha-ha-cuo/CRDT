@@ -153,6 +153,15 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    public void changeLinkRole(String documentId, String actorId, String linkId, String role) {
+        documents.lockOwnedDocument(documentId, actorId);
+        checkRole(role);
+        if (!shares.changeRole(documentId, linkId, role, System.currentTimeMillis())) {
+            throw new ResponseStatusException(NOT_FOUND, "分享链接不存在或已失效");
+        }
+    }
+
+    @Override
     public void revokeLink(String documentId, String actorId, String linkId) {
         documents.lockOwnedDocument(documentId, actorId);
         if (!shares.revoke(documentId, linkId)) {

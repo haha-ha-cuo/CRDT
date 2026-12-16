@@ -20,6 +20,8 @@ public interface AdminApi {
 
     ShareLink createLink(String documentId, String actorId, String role, Instant expiresAt);
 
+    void changeLinkRole(String documentId, String actorId, String linkId, String role);
+
     void revokeLink(String documentId, String actorId, String linkId);
 
     DocumentGrant redeem(String documentId, String userId, String token);

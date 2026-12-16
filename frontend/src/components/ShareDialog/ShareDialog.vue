@@ -31,6 +31,7 @@ const days = ref(7)
 const busy = ref(false)
 const error = ref('')
 const created = ref(null)
+const addressInput = ref(null)
 const address = computed(() =>
   documentUrl(props.doc.id, tab.value === 'links' ? created.value?.token : null),
 )
@@ -95,6 +96,13 @@ function create() {
   })
 }
 
+function changeLink(link, role) {
+  run(async () => {
+    await api.changeLink(link.linkId, role)
+    message.success('链接权限已更新，无需重新发送链接')
+  })
+}
+
 function confirmRemoval(item) {
   const member = !!item.userId
   const title = member ? '移除成员' : '撤销链接'
@@ -118,12 +126,21 @@ function confirmRemoval(item) {
 }
 
 async function copy() {
+  const input = addressInput.value
   try {
     await navigator.clipboard.writeText(address.value)
-    message.success('已复制')
   } catch {
-    message.info('请点击地址框，全选后手动复制')
+    if (input !== addressInput.value) return
+    input.focus()
+    input.select()
+    try {
+      if (document.execCommand('copy')) return message.success('已复制')
+    } catch {
+      // Keep the address selected for manual copying.
+    }
+    return message.info('地址已选中，请按 Ctrl+C 或 ⌘C 复制')
   }
+  message.success('已复制')
 }
 </script>
 
@@ -198,11 +215,8 @@ async function copy() {
             <div v-for="member in members" :key="member.userId" class="row item">
               <span class="avatar">{{ member.nickname.slice(0, 1) }}</span>
               <div class="grow">
-                <strong class="truncate" :title="member.nickname">{{
-                  member.nickname
-                }}</strong><small class="truncate" :title="member.account">{{
-                  member.account
-                }}</small>
+                <strong class="truncate" :title="member.nickname">{{ member.nickname }}</strong
+                ><small class="truncate" :title="member.account">{{ member.account }}</small>
               </div>
               <n-select
                 class="role"
@@ -235,13 +249,13 @@ async function copy() {
             /></label>
             <button class="btn dark" :disabled="busy">创建链接</button>
           </form>
-          <small>拿到链接的人登录后即可访问。已添加的成员以成员权限为准。</small>
+          <small>修改权限会影响所有通过该链接访问的人。已添加的成员以成员权限为准。</small>
           <div class="list">
             <div v-for="link in links" :key="link.linkId" class="row item">
               <span class="avatar"><Link2 /></span>
               <div class="grow">
                 <strong
-                  >{{ link.role === 'edit' ? '可编辑' : '仅查看' }} · {{ link.linkId.slice(0, 8)
+                  >链接 {{ link.linkId.slice(0, 8)
                   }}{{ created?.linkId === link.linkId ? '（新建）' : '' }}</strong
                 >
                 <small
@@ -251,6 +265,15 @@ async function copy() {
                   }}</small
                 >
               </div>
+              <n-select
+                class="role"
+                size="small"
+                :aria-label="'链接 ' + link.linkId.slice(0, 8) + ' 的权限'"
+                :value="link.role"
+                :options="roles"
+                :disabled="busy"
+                @update:value="changeLink(link, $event)"
+              />
               <button class="danger" :disabled="busy" @click="confirmRemoval(link)">撤销</button>
             </div>
             <p v-if="!busy && !links.length" class="muted">暂无有效链接</p>
@@ -261,6 +284,7 @@ async function copy() {
       <div v-if="tab === 'members' || created" class="address">
         <div class="row">
           <n-input
+            ref="addressInput"
             readonly
             class="grow"
             :value="address"

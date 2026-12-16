@@ -134,14 +134,26 @@ class AdminTests {
                 .andExpect(jsonPath("$.data[0].token").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.data[0].tokenDigest").doesNotHaveJsonPath());
         String limitedToken = limited.get("token").asString();
-        redeem(limitedToken)
-                .andExpect(jsonPath("$.data.expiresAt").value(expiry))
-                .andExpect(jsonPath("$.data.tokenDigest").doesNotHaveJsonPath())
-                .andExpect(jsonPath("$.data.role").value("view"));
+        String linkPath = links + "/" + limited.get("linkId").asString();
+        JsonNode original =
+                data(
+                        redeem(limitedToken)
+                                .andExpect(jsonPath("$.data.expiresAt").value(expiry))
+                                .andExpect(jsonPath("$.data.tokenDigest").doesNotHaveJsonPath())
+                                .andExpect(jsonPath("$.data.role").value("view")));
+        String existingGrant = original.get("documentToken").asString();
+        changeLink(linkPath, reader, "edit").andExpect(status().isForbidden());
+        changeLink(linkPath, owner, "owner").andExpect(status().isBadRequest());
+        changeLink(linkPath, owner, "edit").andExpect(status().isOk());
+        decision(existingGrant).andExpect(jsonPath("$.data.role").value("edit"));
+        redeem(limitedToken).andExpect(jsonPath("$.data.role").value("edit"));
+        changeLink(linkPath, owner, "view").andExpect(status().isOk());
+        decision(existingGrant).andExpect(jsonPath("$.data.role").value("view"));
         db.update(
                 "UPDATE DocumentShareLink SET 过期时间 = 0 WHERE 链接编号 = ?",
                 limited.get("linkId").asString());
         redeem(limitedToken).andExpect(status().isForbidden());
+        changeLink(linkPath, owner, "edit").andExpect(status().isNotFound());
         JsonNode link =
                 data(
                         mvc.perform(
@@ -195,6 +207,8 @@ class AdminTests {
                 .andExpect(status().isOk());
         mvc.perform(get(links).header(AUTH, owner)).andExpect(jsonPath("$.data").isEmpty());
         decision(renewed).andExpect(status().isForbidden());
+        changeLink(links + "/" + link.get("linkId").asString(), owner, "view")
+                .andExpect(status().isNotFound());
         redeem(token).andExpect(status().isForbidden());
     }
 
@@ -204,6 +218,14 @@ class AdminTests {
                         .header(AUTH, owner)
                         .contentType("application/json")
                         .content("{\"account\":\"%s\",\"role\":\"%s\"}".formatted(account, role)));
+    }
+
+    private ResultActions changeLink(String path, String auth, String role) throws Exception {
+        return mvc.perform(
+                put(path)
+                        .header(AUTH, auth)
+                        .contentType("application/json")
+                        .content("{\"role\":\"%s\"}".formatted(role)));
     }
 
     private ResultActions redeem(String token) throws Exception {

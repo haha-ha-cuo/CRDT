@@ -5,7 +5,7 @@ import { validAccount } from './identity.js'
 const tokenKey = 'gridly.accessToken'
 
 export function accessToken() {
-  return sessionStorage.getItem(tokenKey)
+  return localStorage.getItem(tokenKey)
 }
 
 async function request(path, method, body, token, documentToken) {
@@ -55,6 +55,12 @@ export function useAccount(warn) {
   const checking = ref(false)
   let generation = 0
   let timer
+  const legacyToken = sessionStorage.getItem(tokenKey)
+  if (legacyToken) {
+    if (!accessToken()) localStorage.setItem(tokenKey, legacyToken)
+    sessionStorage.removeItem(tokenKey)
+  }
+  let sessionToken = accessToken()
 
   function setProfile({ userId, account, nickname }) {
     if (user.value?.userId !== userId || user.value.name !== nickname) {
@@ -69,11 +75,26 @@ export function useAccount(warn) {
     unavailable.value = true
   }
 
-  function clearSession() {
+  function resetSession(token) {
     generation++
     clearGrants()
-    sessionStorage.removeItem(tokenKey)
+    sessionToken = token
     user.value = null
+    unavailable.value = false
+  }
+
+  function clearSession() {
+    if (accessToken() === sessionToken) localStorage.removeItem(tokenKey)
+    resetSession(null)
+  }
+
+  function syncSession(event) {
+    if (event.key !== tokenKey && event.key !== null) return
+    const token = accessToken()
+    if (token === sessionToken) return
+    resetSession(token)
+    ready.value = !token
+    if (token) check()
   }
 
   async function call(path, method, body, token, documentToken) {
@@ -86,7 +107,6 @@ export function useAccount(warn) {
       if (version === generation) {
         if (token && error.status === 401) {
           clearSession()
-          unavailable.value = false
           warn('登录已失效，请重新登录')
         } else if (!error.status || error.status >= 500) {
           disconnect()
@@ -97,17 +117,17 @@ export function useAccount(warn) {
   }
 
   function authenticated(path, method, body, documentToken) {
-    const token = sessionStorage.getItem(tokenKey)
-    if (!token || !user.value) throw new Error('请重新登录')
-    return call(path, method, body, token, documentToken)
+    if (!sessionToken || sessionToken !== accessToken() || !user.value)
+      throw new Error('请重新登录')
+    return call(path, method, body, sessionToken, documentToken)
   }
 
   async function check() {
     if (checking.value) return
     checking.value = true
     const version = generation
+    const token = sessionToken
     try {
-      const token = sessionStorage.getItem(tokenKey)
       const profile = await call('/user/me', 'GET', undefined, token)
       if (version === generation && token) setProfile(profile)
     } catch (error) {
@@ -119,7 +139,8 @@ export function useAccount(warn) {
       } else disconnect()
     } finally {
       checking.value = false
-      ready.value = true
+      if (sessionToken && sessionToken !== token && !user.value) check()
+      else ready.value = true
     }
   }
 
@@ -129,6 +150,7 @@ export function useAccount(warn) {
     window.addEventListener('online', check)
     window.addEventListener('focus', check)
     window.addEventListener('offline', disconnect)
+    window.addEventListener('storage', syncSession)
   })
   onUnmounted(() => {
     generation++
@@ -136,6 +158,7 @@ export function useAccount(warn) {
     window.removeEventListener('online', check)
     window.removeEventListener('focus', check)
     window.removeEventListener('offline', disconnect)
+    window.removeEventListener('storage', syncSession)
   })
 
   async function submit(mode, fields) {
@@ -161,18 +184,19 @@ export function useAccount(warn) {
       return call('/user/register', 'POST', { account, password, nickname })
     }
     const data = await call('/user/login', 'POST', { account, password })
-    generation++
-    sessionStorage.setItem(tokenKey, data.accessToken)
+    localStorage.setItem(tokenKey, data.accessToken)
+    resetSession(data.accessToken)
     setProfile(data.user)
   }
 
   async function logout() {
+    const token = sessionToken
     try {
       await authenticated('/user/logout', 'POST')
     } catch (error) {
-      if (error.status !== 401) warn('已在本页退出，服务器未确认注销')
+      if (error.status !== 401) warn('已在本浏览器退出，服务器未确认注销')
     } finally {
-      clearSession()
+      if (sessionToken === token) clearSession()
     }
   }
 

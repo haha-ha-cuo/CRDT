@@ -8,6 +8,7 @@ import com.crdtsever.admin.controller.vo.MemberRoleReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkCreateReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRedeemReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRespVO;
+import com.crdtsever.admin.controller.vo.ShareLinkRoleReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkSummaryRespVO;
 import com.crdtsever.admin.convert.AdminConvert;
 import com.crdtsever.admin.service.AdminService;
@@ -90,6 +91,15 @@ public class AdminController {
                         identity.requireUserId(auth),
                         body.getRole(),
                         body.getExpiresAt()));
+    }
+
+    @PutMapping("/share-links/{linkId}")
+    void changeLinkRole(
+            @PathVariable String documentId,
+            @PathVariable String linkId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody ShareLinkRoleReqVO body) {
+        admin.changeLinkRole(documentId, identity.requireUserId(auth), linkId, body.getRole());
     }
 
     @DeleteMapping("/share-links/{linkId}")

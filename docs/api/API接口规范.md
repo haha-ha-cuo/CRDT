@@ -120,6 +120,7 @@ Content-Type: application/json
 | DELETE | `/api/admin/{documentId}/members/{userId}`     | 移除成员                       | —                        |
 | GET    | `/api/admin/{documentId}/share-links`          | 查询有效分享链接               | —                        |
 | POST   | `/api/admin/{documentId}/share-links`          | 创建分享链接                   | `role`、可选 `expiresAt` |
+| PUT    | `/api/admin/{documentId}/share-links/{linkId}` | 修改有效分享链接的权限         | `role`                   |
 | DELETE | `/api/admin/{documentId}/share-links/{linkId}` | 撤销分享链接                   | —                        |
 | POST   | `/api/admin/{documentId}/share-links/redeem`   | 校验分享令牌，返回文档访问凭证 | `token`                  |
 
@@ -128,6 +129,7 @@ Content-Type: application/json
 - 所有接口都要求 `Authorization: Bearer <accessToken>`。成员列表仅所有者可查，只列显式成员，返回 `userId`、`account`、`nickname`、`role`、`joinedAt`。添加成员返回 201，重复添加或添加所有者返回 409。
 - 仅所有者可查询链接。返回按创建时间倒序的数组，仅含未撤销且未过期的链接。每项包含 `linkId`、`role`、`createdAt`、`expiresAt`，不返回令牌或摘要。
 - 创建链接返回 201，包含 `linkId`、`token`、`role`、`expiresAt`。省略到期时间时链接长期有效。令牌仅创建时返回，撤销使用 `linkId`。
+- 所有者修改链接权限成功返回 200。链接令牌和到期时间不变，已兑换的文档凭证在下次鉴权时使用新角色。链接不存在、已过期或已撤销时返回 404。
 - 前端分享地址采用 `/?doc={documentId}#share={token}`，令牌随兑换请求体发送。成功后从地址栏移除令牌，文档凭证按账号和文档隔离保存在当前标签页，退出登录时清除。
 - 登录用户以 `{"token":"<分享令牌>"}` 兑换 `documentToken`、当前有效 `role` 和 `expiresAt`。文档凭证绑定用户和文档，默认最长有效 1 小时，可通过 `CRDT_ADMIN_DOCUMENT_TOKEN_TTL` 调整，且不超过链接有效期。读取 `GET /api/file/{documentId}` 时通过请求头 `X-Document-Token` 提交该凭证。兑换不会自动加入成员列表。
 - 撤销或过期后，链接和对应凭证均无法再授予访问权限。移除显式成员后，仍可凭有效分享授权访问。回收站中的文档不可访问，还原后重新按当前权限校验。

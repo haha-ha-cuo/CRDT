@@ -51,6 +51,18 @@ public class ShareRepository {
                 .update();
     }
 
+    public boolean changeRole(String documentId, String linkId, String role, long now) {
+        return db.sql(
+                                """
+                UPDATE DocumentShareLink SET 权限角色 = ?
+                WHERE 文档编号 = ? AND 链接编号 = ? AND 撤销时间 IS NULL
+                  AND (过期时间 IS NULL OR 过期时间 > ?)
+                """)
+                        .params(role, documentId, linkId, now)
+                        .update()
+                == 1;
+    }
+
     public boolean revoke(String documentId, String linkId) {
         return db.sql(
                                 """

@@ -47,6 +47,7 @@ export function sharingApi(id, request) {
       const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null
       return request(links, 'POST', { role, expiresAt })
     },
+    changeLink: (linkId, role) => request(links + '/' + linkId, 'PUT', { role }),
     revoke: (linkId) => request(links + '/' + linkId, 'DELETE'),
   }
 }
