@@ -1,6 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, h, onBeforeUnmount, ref, toRef, watch } from 'vue'
-import { NDropdown, NModal, NSpin, useDialog, useMessage } from 'naive-ui'
+import { NDropdown, NModal, NPopover, NSpin, useDialog, useMessage } from 'naive-ui'
 import {
   ArrowLeft,
   CloudCheck,
@@ -325,14 +325,22 @@ function action(key, doc = active.value) {
         /></span>
         <span class="grow"></span>
         <span v-if="active.role === 'view'" class="row readonly"><Eye />只读</span>
-        <span v-if="online.length" class="row faces">
-          <span
-            v-for="peer in online.slice(0, 4)"
-            :key="peer.id"
-            class="face"
-            :title="`${peer.name} · ${peer.cell}`"
-            >{{ peer.name.slice(0, 1) }}</span
-          >
+        <span v-if="online.length" class="row peers">
+          <span v-for="peer in online.slice(0, 3)" :key="peer.id" class="row peer">
+            <span class="truncate" :title="peer.name">{{ peer.name }}</span>
+            <span class="address">{{ peer.cell }}</span>
+          </span>
+          <n-popover v-if="online.length > 3" trigger="click" placement="bottom-end">
+            <template #trigger>
+              <button class="peer" aria-label="查看全部协作者">+{{ online.length - 3 }}</button>
+            </template>
+            <div class="peer-list">
+              <div v-for="peer in online" :key="peer.id" class="row">
+                <span class="grow">{{ peer.name }}</span>
+                <span class="address">{{ peer.cell }}</span>
+              </div>
+            </div>
+          </n-popover>
         </span>
         <template v-if="!user.guest">
           <button
@@ -490,19 +498,31 @@ main,
   color: var(--muted);
   white-space: nowrap;
 }
-.faces {
-  gap: 0;
+.peers {
+  gap: 6px;
 }
-.face {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: #e5eaff;
-  color: #3855c9;
-  border: 2px solid white;
+.peer {
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: #fff4de;
+  color: #784608;
   font-size: 13px;
+}
+.peer .truncate {
+  max-width: 96px;
+}
+.address {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.peer-list {
+  width: 240px;
+  max-height: 320px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.peer-list .row {
+  padding: 5px 0;
 }
 </style>

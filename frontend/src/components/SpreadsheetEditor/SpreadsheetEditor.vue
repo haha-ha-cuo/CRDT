@@ -62,6 +62,7 @@ const dragging = ref('')
 const preview = ref(null)
 let referenceStart
 let slot
+let composingFromSelection = false
 const current = computed(() => address(active.value.row, active.value.col))
 const textTools = [
   ['bold', Bold, '加粗'],
@@ -109,7 +110,13 @@ const highlighted = computed(() => new Set(preview.value?.keys.flat()))
 const range = computed(() => references(selection.value) || current.value)
 const stats = computed(() => (selected.value.size > 1 ? summary(selected.value) : ''))
 const editing = computed(() => cellDraft.value !== null || formulaDraft.value !== null)
-const collaborators = computed(() => new Map(props.peers.map((p) => [p.cell, p.name])))
+const collaborators = computed(() => {
+  const names = new Map()
+  for (const { cell, name } of props.peers) {
+    names.set(cell, names.has(cell) ? `${names.get(cell)}、${name}` : name)
+  }
+  return names
+})
 
 function save() {
   const draft = cellDraft.value ?? formulaDraft.value
@@ -144,7 +151,10 @@ function selectRow(row) {
   focusCell()
 }
 function focusCell() {
-  nextTick(() => sheet.value?.querySelector(`[data-address="${current.value}"]`)?.focus())
+  nextTick(() => {
+    const target = props.readonly ? '.current .cell-button' : '.cell-editor'
+    sheet.value?.querySelector(target)?.focus()
+  })
 }
 function jump(row, col, extend = false) {
   if (!rows.value.includes(row) || col < 1 || col > columnCount) return false
@@ -241,8 +251,17 @@ function changeFormula(event) {
   cancelDrag()
   formulaDraft.value = event.target.value
 }
+function changeCell(event) {
+  if (cellDraft.value === null) end.value = null
+  cancelDrag()
+  cellDraft.value = event.target.value
+}
+function finishComposition(event) {
+  if (composingFromSelection && !event.data && !event.target.value) cellDraft.value = null
+  composingFromSelection = false
+}
 function editKeys(event) {
-  if (event.isComposing) return
+  if (event.isComposing || event.keyCode === 229) return
   const { row, col } = active.value
   if (preview.value && /^[),+\-*/^&]$/.test(event.key) && !event.ctrlKey && !event.metaKey) {
     const input = event.target
@@ -268,7 +287,7 @@ function editKeys(event) {
   }
 }
 function cellKeys(event) {
-  if (event.isComposing || event.altKey) return
+  if (event.isComposing || event.keyCode === 229 || event.altKey) return
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase()
     if (['z', 'y', 'b', 'i', 'u'].includes(key)) {
@@ -296,9 +315,6 @@ function cellKeys(event) {
   } else if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
     clear(selected.value)
-  } else if (event.key.length === 1 && !props.readonly) {
-    event.preventDefault()
-    edit(event.key)
   }
 }
 function gridClipboard(event) {
@@ -307,6 +323,7 @@ function gridClipboard(event) {
     return false
   return (
     target === clipboard.value ||
+    (target.classList.contains('cell-editor') && cellDraft.value === null) ||
     target === document.body ||
     (target.closest('.spreadsheet') &&
       !target.closest('input, textarea, select, [contenteditable]'))
@@ -622,24 +639,30 @@ onBeforeUnmount(() => {
               :title="collaborators.get(item.key)"
               @pointerenter="extendDrag(item)"
             >
+              <!-- Keep focus on a native input before the first IME keystroke. -->
               <input
-                v-if="cellDraft !== null && current === item.key"
-                v-model="cellDraft"
+                v-if="!readonly && current === item.key"
+                :value="cellDraft ?? ''"
                 class="cell-editor"
-                :aria-label="`编辑 ${item.key}`"
+                :class="{ idle: cellDraft === null }"
+                :aria-label="
+                  cellDraft === null ? `${item.key} ${item.text}`.trim() : `编辑 ${item.key}`
+                "
                 autocomplete="off"
                 spellcheck="false"
-                @input="cancelDrag"
-                @keydown="editKeys"
-                @blur="save"
+                @compositionstart="composingFromSelection = cellDraft === null"
+                @compositionend="finishComposition"
+                @input="changeCell"
+                @keydown="cellDraft === null ? cellKeys($event) : editKeys($event)"
+                @blur="cellDraft !== null && save()"
               />
               <button
-                v-else
+                v-if="cellDraft === null || current !== item.key"
                 class="cell-button"
                 :data-address="item.key"
                 :style="item.css"
                 :aria-label="`${item.key} ${item.text}`.trim()"
-                :tabindex="current === item.key ? 0 : -1"
+                :tabindex="readonly && current === item.key ? 0 : -1"
                 @pointerdown="begin($event, item)"
                 @click="!$event.detail && select(row, item.col)"
                 @dblclick="edit()"

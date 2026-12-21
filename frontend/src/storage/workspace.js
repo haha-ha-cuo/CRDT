@@ -134,6 +134,8 @@ export async function openWorkspace(
           (peer) =>
             peer.id !== doc.clientID &&
             peer.documentId === id &&
+            typeof peer.cell === 'string' &&
+            /^[A-Z][1-9]\d{0,2}$/.test(peer.cell) &&
             typeof peer.name === 'string' &&
             peer.name,
         ),
