@@ -11,6 +11,7 @@ import lombok.ToString;
 @AllArgsConstructor
 public class DocumentGrantRespVO {
     @ToString.Exclude private String documentToken;
+    private String userId;
     private String role;
     private Instant expiresAt;
 }

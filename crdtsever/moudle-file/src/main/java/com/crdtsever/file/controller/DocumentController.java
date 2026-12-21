@@ -47,7 +47,8 @@ public class DocumentController {
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestHeader(value = "X-Document-Token", required = false) String documentToken) {
         return DocumentConvert.toResponse(
-                documents.requireActive(id, identity.requireUserId(auth), documentToken));
+                documents.requireActive(
+                        id, identity.requireDocumentActor(auth, documentToken), documentToken));
     }
 
     @PatchMapping("/{id}")

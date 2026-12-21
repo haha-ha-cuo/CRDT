@@ -180,6 +180,87 @@ class HistoryTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void guestWritesRequireLivePublicAccess(@Autowired DocumentApi files) throws Exception {
+        String links = "/api/admin/" + id + "/share-links";
+        String settings = links + "/current";
+        mvc.perform(get(settings).header(AUTH, owner))
+                .andExpect(jsonPath("$.data.scope").value("members"));
+        JsonNode link = data(configure(settings, null, "anyone", "view", false));
+        String linkId = link.get("linkId").asString();
+        String token = link.get("token").asString();
+        mvc.perform(get(settings).header(AUTH, owner))
+                .andExpect(jsonPath("$.data.token").value(token));
+        String body = "{\"token\":\"" + token + "\"}";
+        JsonNode grant =
+                data(
+                        mvc.perform(
+                                post(links + "/redeem")
+                                        .contentType("application/json")
+                                        .content(body)));
+        String guest = grant.get("userId").asString();
+        String credential = grant.get("documentToken").asString();
+        String guestAuth = "Bearer guest";
+        String header = "X-Document-Token";
+        mvc.perform(get("/api/file/" + id).header(AUTH, guestAuth).header(header, credential))
+                .andExpect(jsonPath("$.data.role").value("view"));
+        String other = files.create(ownerId, "Other", "spreadsheet").getDocumentId();
+        mvc.perform(get("/api/file/" + other).header(AUTH, guestAuth).header(header, credential))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(versions).header(AUTH, guestAuth).header(header, credential))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get(settings).header(AUTH, guestAuth).header(header, credential))
+                .andExpect(status().isUnauthorized());
+        var write =
+                post(internal + "/updates")
+                        .header(SERVICE, KEY)
+                        .header(AUTH, guestAuth)
+                        .header(header, credential)
+                        .contentType("application/json")
+                        .content(updateBody("guest", CELL, 0).replace(ownerId, guest));
+        mvc.perform(write).andExpect(status().isForbidden());
+        configure(settings, linkId, "anyone", "edit", false)
+                .andExpect(jsonPath("$.data.token").value(token));
+        mvc.perform(write).andExpect(jsonPath("$.data.seq").value(1));
+        mvc.perform(write).andExpect(jsonPath("$.data.seq").value(1));
+        String version = save(owner).get("versionId").asString();
+        restore(version, owner).andExpect(status().isOk());
+        configure(settings, linkId, "signedIn", "edit", false);
+        mvc.perform(write).andExpect(status().isForbidden());
+        mvc.perform(post(links + "/redeem").contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        JsonNode rotated = data(configure(settings, linkId, "anyone", "edit", true));
+        mvc.perform(post(links + "/redeem").contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        configure(settings, rotated.get("linkId").asString(), "members", "view", false)
+                .andExpect(jsonPath("$.data.scope").value("members"));
+        mvc.perform(
+                        post(links + "/redeem")
+                                .contentType("application/json")
+                                .content(body.replace(token, rotated.get("token").asString())))
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions configure(
+            String path, String linkId, String scope, String role, boolean reset) throws Exception {
+        return mvc.perform(
+                        put(path)
+                                .header(AUTH, owner)
+                                .contentType("application/json")
+                                .content(
+                                        """
+                {"linkId":%s,"scope":"%s","role":"%s","reset":%s}
+                """
+                                                .formatted(
+                                                        linkId == null
+                                                                ? "null"
+                                                                : "\"" + linkId + "\"",
+                                                        scope,
+                                                        role,
+                                                        reset)))
+                .andExpect(status().isOk());
+    }
+
     private ResultActions latest() throws Exception {
         return mvc.perform(
                 get(internal + "/snapshots/latest").header(AUTH, owner).header(SERVICE, KEY));

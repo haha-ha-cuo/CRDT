@@ -78,8 +78,13 @@ function persistenceBarrier(provider) {
   }
 }
 
-export async function openWorkspace(id, userId, signal, { documentToken, onClose, onPeers } = {}) {
-  const token = accessToken()
+export async function openWorkspace(
+  id,
+  userId,
+  signal,
+  { guest, documentToken, onClose, onPeers } = {},
+) {
+  const token = guest ? 'guest' : accessToken()
   if (!token) throw new Error('请重新登录')
   const timeout = AbortSignal.timeout(15000)
   const opening = AbortSignal.any([signal, timeout])
@@ -101,13 +106,13 @@ export async function openWorkspace(id, userId, signal, { documentToken, onClose
 
   try {
     // Load pending edits before the first state vector. Readers only see committed server data.
-    const persistence = role === 'view' ? null : new IndexeddbPersistence(cacheKey, doc)
+    const persistence = guest || role === 'view' ? null : new IndexeddbPersistence(cacheKey, doc)
     const cancelled = new Promise((_, reject) => {
       opening.addEventListener('abort', () => reject(opening.reason), { once: true })
     })
     if (persistence) await Promise.race([persistence.whenSynced, cancelled])
     opening.throwIfAborted()
-    if (token !== accessToken()) throw new Error('登录状态已变化')
+    if (!guest && token !== accessToken()) throw new Error('登录状态已变化')
 
     const protocols = ['gridly-v1', `bearer.${token}`]
     if (documentToken) protocols.push(`document.${documentToken}`)

@@ -17,7 +17,7 @@ public class HistoryRepository {
             """;
     private static final String UPDATES =
             """
-            SELECT 服务端序号, 更新标识, 提交者编号, 增量数据 FROM DocumentUpdate WHERE 文档编号 = ?
+            SELECT 服务端序号, 更新标识, COALESCE(提交者编号, 访客编号) AS 提交者编号, 增量数据 FROM DocumentUpdate WHERE 文档编号 = ?
             """;
     private static final RowMapper<DocumentUpdateDO> UPDATE =
             (rs, row) ->
@@ -65,17 +65,17 @@ public class HistoryRepository {
     }
 
     public void append(String id, DocumentUpdateDO update) {
+        String actor = update.getUserId();
+        boolean guest = actor.startsWith("guest-");
         db.sql(
                         """
-                INSERT INTO DocumentUpdate (文档编号, 服务端序号, 更新标识, 提交者编号, 增量数据)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO DocumentUpdate (文档编号, 服务端序号, 更新标识, 提交者编号, 访客编号, 增量数据)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """)
-                .params(
-                        id,
-                        update.getSeq(),
-                        update.getUpdateId(),
-                        update.getUserId(),
-                        update.getUpdate())
+                .params(id, update.getSeq(), update.getUpdateId())
+                .param(guest ? null : actor)
+                .param(guest ? actor : null)
+                .param(update.getUpdate())
                 .update();
     }
 
@@ -108,8 +108,8 @@ public class HistoryRepository {
     public int replay(String id, long after, long through, long generation) {
         return db.sql(
                         """
-                INSERT INTO DocumentUpdate (文档编号, 服务端序号, 更新标识, 提交者编号, 增量数据)
-                SELECT 文档编号, 服务端序号 + ?, CONCAT('restore:', ?, ':', 服务端序号), 提交者编号, 增量数据
+                INSERT INTO DocumentUpdate (文档编号, 服务端序号, 更新标识, 提交者编号, 访客编号, 增量数据)
+                SELECT 文档编号, 服务端序号 + ?, CONCAT('restore:', ?, ':', 服务端序号), 提交者编号, 访客编号, 增量数据
                 FROM DocumentUpdate WHERE 文档编号 = ? AND 服务端序号 > ? AND 服务端序号 <= ?
                 """)
                 .params(generation - after, generation, id, after, through)

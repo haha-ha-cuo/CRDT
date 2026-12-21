@@ -27,6 +27,7 @@ function content(doc) {
 export function useDocuments(user, request) {
   const server = useFiles(user, request)
   const userId = user.value.userId
+  const guest = user.value.guest
   const prefix = `gridly.${userId}.`
   const available = ref(false)
   const room = shallowRef(null)
@@ -119,7 +120,7 @@ export function useDocuments(user, request) {
       } else {
         openError.value = error.status === 4400 ? '文档同步失败，请重新打开' : error.message
       }
-      server.reload()
+      if (!guest) server.reload()
       return
     }
     openError.value =
@@ -172,6 +173,7 @@ export function useDocuments(user, request) {
       const file = await server.detail(id, grant)
       if (signal.aborted) return
       const session = await openWorkspace(id, userId, signal, {
+        guest,
         documentToken: grant,
         onClose: (error) => disconnected(id, error),
         onPeers: (peers) => {
@@ -181,7 +183,8 @@ export function useDocuments(user, request) {
       if (signal.aborted) return
       activeFile.value = documentInfo(file)
       seed(session, id)
-      session.versions = versionApi(id, request, grant, session, signal, () => choose(id, true))
+      if (!guest)
+        session.versions = versionApi(id, request, grant, session, signal, () => choose(id, true))
       draftKey = 'draft.' + session.cacheKey
       room.value = session
       available.value = true
@@ -261,6 +264,7 @@ export function useDocuments(user, request) {
       }
       return
     }
+    if (guest) return
     if (!server.loading.value) server.reload()
     if (checking) return
     checking = true

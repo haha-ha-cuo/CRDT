@@ -9,5 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ActiveLinkDO {
     private String linkId;
+    private String scope;
+    private String role;
     private Long expiresAt;
 }

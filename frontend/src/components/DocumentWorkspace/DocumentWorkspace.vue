@@ -235,7 +235,8 @@ function action(key, doc = active.value) {
     <div v-if="opening" class="center">
       <n-spin aria-label="加载中" />
       <p>正在验证权限并同步表格…</p>
-      <button class="btn" @click="open(null)">返回工作台</button>
+      <a v-if="user.guest" class="btn" href="/">前往登录</a>
+      <button v-else class="btn" @click="open(null)">返回工作台</button>
     </div>
     <template v-else-if="!activeId">
       <DocumentSidebar
@@ -286,12 +287,20 @@ function action(key, doc = active.value) {
       <p role="alert">{{ openError }}</p>
       <div class="row">
         <button class="btn" @click="choose(activeId, true)">重试</button>
-        <button class="btn" @click="open(null)">返回工作台</button>
+        <a v-if="user.guest" class="btn" href="/">前往登录</a>
+        <button v-else class="btn" @click="open(null)">返回工作台</button>
       </div>
     </div>
     <main v-else-if="active?.entry">
       <header class="editor-head row">
-        <button class="icon-btn" title="返回工作台" aria-label="返回工作台" @click="open(null)">
+        <span v-if="user.guest" class="row readonly">{{ user.name }}</span>
+        <button
+          v-else
+          class="icon-btn"
+          title="返回工作台"
+          aria-label="返回工作台"
+          @click="open(null)"
+        >
           <ArrowLeft />
         </button>
         <FileSpreadsheet class="file" />
@@ -302,7 +311,13 @@ function action(key, doc = active.value) {
         >
           {{ active.title }}
         </button>
-        <button class="icon-btn" aria-label="星标" title="星标" @click="star(active.id)">
+        <button
+          v-if="!user.guest"
+          class="icon-btn"
+          aria-label="星标"
+          title="星标"
+          @click="star(active.id)"
+        >
           <Star :class="{ starred: stars.includes(active.id) }" />
         </button>
         <span class="connection" :title="connection[1]" :aria-label="connection[1]"
@@ -319,20 +334,27 @@ function action(key, doc = active.value) {
             >{{ peer.name.slice(0, 1) }}</span
           >
         </span>
-        <button class="icon-btn" title="版本历史" aria-label="版本历史" @click="action('versions')">
-          <History />
-        </button>
-        <button class="btn dark" @click="action('share')">
-          <Share2 />{{ active.role === 'owner' ? '分享' : '文档地址' }}
-        </button>
-        <n-dropdown
-          :options="options"
-          trigger="click"
-          placement="bottom-end"
-          @select="action($event)"
-        >
-          <button class="icon-btn" title="更多操作" aria-label="更多操作"><Ellipsis /></button>
-        </n-dropdown>
+        <template v-if="!user.guest">
+          <button
+            class="icon-btn"
+            title="版本历史"
+            aria-label="版本历史"
+            @click="action('versions')"
+          >
+            <History />
+          </button>
+          <button class="btn dark" @click="action('share')">
+            <Share2 />{{ active.role === 'owner' ? '分享' : '文档地址' }}
+          </button>
+          <n-dropdown
+            :options="options"
+            trigger="click"
+            placement="bottom-end"
+            @select="action($event)"
+          >
+            <button class="icon-btn" title="更多操作" aria-label="更多操作"><Ellipsis /></button>
+          </n-dropdown>
+        </template>
       </header>
       <SpreadsheetEditor
         v-if="active.formats"
@@ -346,7 +368,8 @@ function action(key, doc = active.value) {
     </main>
     <div v-else class="center">
       <p>文档不存在或无权访问</p>
-      <button class="btn" @click="open(null)">返回工作台</button>
+      <a v-if="user.guest" class="btn" href="/">前往登录</a>
+      <button v-else class="btn" @click="open(null)">返回工作台</button>
     </div>
   </div>
   <AccountDialog
@@ -398,7 +421,8 @@ function action(key, doc = active.value) {
         :key="label"
         class="row"
       >
-        <span class="grow">{{ label }}</span><kbd>{{ keys }}</kbd>
+        <span class="grow">{{ label }}</span
+        ><kbd>{{ keys }}</kbd>
       </div>
       <small
         >点击行号可设置整行格式。多人同时修改同一格时，Yjs

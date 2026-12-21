@@ -25,6 +25,9 @@ public class InternalAdminController {
             @RequestHeader(value = "X-Document-Token", required = false) String documentToken) {
         admin.requireService(service);
         return AdminConvert.toResponse(
-                admin.authorize(documentId, identity.requireUserId(auth), documentToken));
+                admin.authorize(
+                        documentId,
+                        identity.requireDocumentActor(auth, documentToken),
+                        documentToken));
     }
 }

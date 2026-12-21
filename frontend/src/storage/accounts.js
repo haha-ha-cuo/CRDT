@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { clearGrants } from './sharing.js'
+import { clearGrants, guestProfile } from './sharing.js'
 import { validAccount } from './identity.js'
 
 const tokenKey = 'gridly.accessToken'
@@ -51,6 +51,8 @@ function checkPassword(password) {
 export function useAccount(warn) {
   const user = shallowRef(null)
   const unavailable = ref(false)
+  const shareError = ref('')
+  let guestAttempt
   const ready = ref(false)
   const checking = ref(false)
   let generation = 0
@@ -70,12 +72,17 @@ export function useAccount(warn) {
   }
 
   function disconnect() {
+    guestAttempt?.abort()
+    guestAttempt = null
     generation++
     user.value = null
     unavailable.value = true
   }
 
   function resetSession(token) {
+    guestAttempt?.abort()
+    guestAttempt = null
+    shareError.value = ''
     generation++
     clearGrants()
     sessionToken = token
@@ -117,17 +124,54 @@ export function useAccount(warn) {
   }
 
   function authenticated(path, method, body, documentToken) {
+    if (user.value?.guest && path === '/file/' + user.value.documentId && method === 'GET') {
+      return request(path, method, body, 'guest', documentToken)
+    }
     if (!sessionToken || sessionToken !== accessToken() || !user.value)
       throw new Error('请重新登录')
     return call(path, method, body, sessionToken, documentToken)
   }
 
+  async function checkGuest() {
+    const attempt = new AbortController()
+    guestAttempt = attempt
+    try {
+      const guest = await guestProfile(request, attempt.signal)
+      if (!attempt.signal.aborted) user.value = guest
+    } catch (error) {
+      if (attempt.signal.aborted) return
+      if (error.status === 401) {
+        unavailable.value = false
+        return
+      }
+      if ([400, 403, 404].includes(error.status)) shareError.value = error.message
+      else {
+        guestAttempt = null
+        disconnect()
+        return
+      }
+    }
+    if (!attempt.signal.aborted) unavailable.value = false
+  }
+
+  function onHistory() {
+    if (!sessionToken && (user.value?.guest || history.state?.guestId || location.hash))
+      location.reload()
+  }
+
   async function check() {
-    if (checking.value) return
+    if (checking.value || user.value?.guest) return
     checking.value = true
     const version = generation
     const token = sessionToken
     try {
+      if (
+        !token &&
+        (history.state?.guestId || new URLSearchParams(location.hash.slice(1)).has('share'))
+      ) {
+        if (!guestAttempt) await checkGuest()
+        return
+      }
       const profile = await call('/user/me', 'GET', undefined, token)
       if (version === generation && token) setProfile(profile)
     } catch (error) {
@@ -139,7 +183,7 @@ export function useAccount(warn) {
       } else disconnect()
     } finally {
       checking.value = false
-      if (sessionToken && sessionToken !== token && !user.value) check()
+      if (sessionToken !== token && !user.value) check()
       else ready.value = true
     }
   }
@@ -151,6 +195,7 @@ export function useAccount(warn) {
     window.addEventListener('focus', check)
     window.addEventListener('offline', disconnect)
     window.addEventListener('storage', syncSession)
+    window.addEventListener('popstate', onHistory)
   })
   onUnmounted(() => {
     generation++
@@ -158,7 +203,9 @@ export function useAccount(warn) {
     window.removeEventListener('online', check)
     window.removeEventListener('focus', check)
     window.removeEventListener('offline', disconnect)
+    guestAttempt?.abort()
     window.removeEventListener('storage', syncSession)
+    window.removeEventListener('popstate', onHistory)
   })
 
   async function submit(mode, fields) {
@@ -200,5 +247,5 @@ export function useAccount(warn) {
     }
   }
 
-  return { user, ready, unavailable, checking, check, submit, logout, authenticated }
+  return { user, shareError, ready, unavailable, checking, check, submit, logout, authenticated }
 }

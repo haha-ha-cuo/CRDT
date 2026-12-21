@@ -58,12 +58,16 @@ public final class AdminConvert {
 
     public static ShareLinkRespVO toResponse(ShareLink link) {
         return new ShareLinkRespVO(
-                link.getLinkId(), link.getToken(), link.getRole(), link.getExpiresAt());
+                link.getLinkId(),
+                link.getScope(),
+                link.getToken(),
+                link.getRole(),
+                link.getExpiresAt());
     }
 
     public static DocumentGrantRespVO toResponse(DocumentGrant grant) {
         return new DocumentGrantRespVO(
-                grant.getDocumentToken(), grant.getRole(), grant.getExpiresAt());
+                grant.getDocumentToken(), grant.getUserId(), grant.getRole(), grant.getExpiresAt());
     }
 
     public static AccessDecisionRespVO toResponse(AccessDecision decision) {

@@ -9,6 +9,7 @@ import com.crdtsever.admin.controller.vo.ShareLinkCreateReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRedeemReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRespVO;
 import com.crdtsever.admin.controller.vo.ShareLinkRoleReqVO;
+import com.crdtsever.admin.controller.vo.ShareLinkSettingsReqVO;
 import com.crdtsever.admin.controller.vo.ShareLinkSummaryRespVO;
 import com.crdtsever.admin.convert.AdminConvert;
 import com.crdtsever.admin.service.AdminService;
@@ -79,6 +80,29 @@ public class AdminController {
                 .toList();
     }
 
+    @GetMapping("/share-links/current")
+    ShareLinkRespVO currentLink(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth) {
+        return AdminConvert.toResponse(admin.currentLink(documentId, identity.requireUserId(auth)));
+    }
+
+    @PutMapping("/share-links/current")
+    ShareLinkRespVO configureLink(
+            @PathVariable String documentId,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestBody ShareLinkSettingsReqVO body) {
+        return AdminConvert.toResponse(
+                admin.configureLink(
+                        documentId,
+                        identity.requireUserId(auth),
+                        body.getLinkId(),
+                        body.getScope(),
+                        body.getRole(),
+                        body.getExpiresAt(),
+                        body.isReset()));
+    }
+
     @PostMapping("/share-links")
     @ResponseStatus(HttpStatus.CREATED)
     ShareLinkRespVO createLink(
@@ -116,6 +140,9 @@ public class AdminController {
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestBody ShareLinkRedeemReqVO body) {
         return AdminConvert.toResponse(
-                admin.redeem(documentId, identity.requireUserId(auth), body.getToken()));
+                admin.redeem(
+                        documentId,
+                        auth == null ? null : identity.requireUserId(auth),
+                        body.getToken()));
     }
 }

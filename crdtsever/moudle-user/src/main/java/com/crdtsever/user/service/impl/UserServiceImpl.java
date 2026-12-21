@@ -85,6 +85,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public String requireDocumentActor(String authorization, String documentToken) {
+        if ("Bearer guest".equals(authorization)
+                && documentToken != null
+                && documentToken.matches("[0-9a-f]{64}")) {
+            return "guest-" + digest(documentToken).substring(0, 30);
+        }
+        return requireUserId(authorization);
+    }
+
+    @Override
     public String requireAccountId(String account) {
         return users.accountId(normalize(account))
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "账号不存在"));

@@ -71,7 +71,9 @@ public class InternalHistoryController {
 
     private HistoryAccess access(String id, HttpHeaders headers) {
         admin.requireService(headers.getFirst("X-Service-Token"));
-        String userId = identity.requireUserId(headers.getFirst(HttpHeaders.AUTHORIZATION));
-        return new HistoryAccess(id, userId, headers.getFirst("X-Document-Token"));
+        String token = headers.getFirst("X-Document-Token");
+        String userId =
+                identity.requireDocumentActor(headers.getFirst(HttpHeaders.AUTHORIZATION), token);
+        return new HistoryAccess(id, userId, token);
     }
 }

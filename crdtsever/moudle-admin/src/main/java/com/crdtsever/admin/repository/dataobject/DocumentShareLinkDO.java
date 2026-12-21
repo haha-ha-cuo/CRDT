@@ -10,6 +10,7 @@ import lombok.ToString;
 @AllArgsConstructor
 public class DocumentShareLinkDO {
     private String linkId;
+    private String scope;
     private String documentId;
     private String creatorId;
     @ToString.Exclude private String tokenDigest;

@@ -9,9 +9,8 @@ const hasShareLink = () => new URLSearchParams(location.hash.slice(1)).has('shar
 const DocumentWorkspace = defineAsyncComponent(
   () => import('../DocumentWorkspace/DocumentWorkspace.vue'),
 )
-const { user, ready, unavailable, checking, check, submit, logout, authenticated } = useAccount(
-  useMessage().warning,
-)
+const { user, shareError, ready, unavailable, checking, check, submit, logout, authenticated } =
+  useAccount(useMessage().warning)
 </script>
 
 <template>
@@ -36,7 +35,8 @@ const { user, ready, unavailable, checking, check, submit, logout, authenticated
         </button>
       </section>
       <template v-else>
-        <p v-if="hasShareLink()" class="hint">登录后即可验证分享链接并打开文档</p>
+        <p v-if="shareError" role="alert" class="hint">{{ shareError }}</p>
+        <p v-else-if="hasShareLink()" class="hint">此链接需要登录，登录后将打开文档</p>
         <AccountDialog :submit="submit" />
       </template>
     </div>

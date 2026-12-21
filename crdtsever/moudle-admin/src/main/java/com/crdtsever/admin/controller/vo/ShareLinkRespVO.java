@@ -11,6 +11,7 @@ import lombok.ToString;
 @AllArgsConstructor
 public class ShareLinkRespVO {
     private String linkId;
+    private String scope;
     @ToString.Exclude private String token;
     private String role;
     private Instant expiresAt;

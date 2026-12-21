@@ -23,6 +23,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -129,7 +130,46 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public ShareLink createLink(String documentId, String actorId, String role, Instant expiresAt) {
+        return configureLink(documentId, actorId, null, "signedIn", role, expiresAt, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ShareLink currentLink(String documentId, String actorId) {
+        requireOwner(documentId, actorId);
+        var link = shares.current(documentId, System.currentTimeMillis()).orElse(null);
+        if (link == null) return privateLink();
+        if (link.getScope() == null)
+            return new ShareLink(link.getLinkId(), "legacy", null, null, null);
+        return new ShareLink(
+                link.getLinkId(),
+                link.getScope(),
+                fixedToken(link.getLinkId()),
+                link.getRole(),
+                link.getExpiresAt() == null ? null : Instant.ofEpochMilli(link.getExpiresAt()));
+    }
+
+    @Override
+    public ShareLink configureLink(
+            String documentId,
+            String actorId,
+            String linkId,
+            String scope,
+            String role,
+            Instant expiresAt,
+            boolean reset) {
         documents.lockOwnedDocument(documentId, actorId);
+        var current = shares.current(documentId, System.currentTimeMillis()).orElse(null);
+        if (!Objects.equals(linkId, current == null ? null : current.getLinkId())) {
+            throw new ResponseStatusException(CONFLICT, "链接已变更或过期，请刷新后重试");
+        }
+        if ("members".equals(scope)) {
+            shares.closeLinks(documentId);
+            return privateLink();
+        }
+        if (!"signedIn".equals(scope) && !"anyone".equals(scope)) {
+            throw new ResponseStatusException(BAD_REQUEST, "访问范围无效");
+        }
         checkRole(role);
         if (expiresAt != null) {
             expiresAt = expiresAt.truncatedTo(ChronoUnit.MILLIS);
@@ -138,18 +178,36 @@ public class AdminServiceImpl implements AdminService {
                 throw new ResponseStatusException(BAD_REQUEST, "分享链接过期时间无效");
             }
         }
-        String linkId = UUID.randomUUID().toString();
-        String token = ShareTokens.issue();
-        var link =
-                new DocumentShareLinkDO(
-                        linkId,
-                        documentId,
-                        actorId,
-                        ShareTokens.digest(token),
-                        role,
-                        expiresAt == null ? null : expiresAt.toEpochMilli());
-        shares.create(link);
-        return new ShareLink(linkId, token, role, expiresAt);
+        Long expiry = expiresAt == null ? null : expiresAt.toEpochMilli();
+        boolean rotate = current == null || current.getScope() == null || reset;
+        if (rotate) linkId = UUID.randomUUID().toString();
+        String token = fixedToken(linkId);
+        if (rotate) {
+            shares.closeLinks(documentId);
+            shares.create(
+                    new DocumentShareLinkDO(
+                            linkId,
+                            scope,
+                            documentId,
+                            actorId,
+                            ShareTokens.digest(token),
+                            role,
+                            expiry));
+        } else {
+            shares.configure(linkId, scope, role, expiry);
+        }
+        return new ShareLink(linkId, scope, token, role, expiresAt);
+    }
+
+    private ShareLink privateLink() {
+        return new ShareLink(null, "members", null, null, null);
+    }
+
+    private String fixedToken(String linkId) {
+        if (properties.getNodeServiceToken().isBlank()) {
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE, "未配置分享服务密钥");
+        }
+        return ShareTokens.fixed(properties.getNodeServiceToken(), linkId);
     }
 
     @Override
@@ -178,6 +236,9 @@ public class AdminServiceImpl implements AdminService {
         ActiveLinkDO link =
                 shares.lockLink(documentId, ShareTokens.digest(token), now)
                         .orElseThrow(() -> new ResponseStatusException(FORBIDDEN, "分享链接无效或已过期"));
+        if (userId == null && !"anyone".equals(link.getScope())) {
+            throw new ResponseStatusException(UNAUTHORIZED, "请登录后访问分享文档");
+        }
         long expiresAt = Math.addExact(now, properties.getDocumentTokenTtl().toMillis());
         if (link.getExpiresAt() != null) {
             expiresAt = Math.min(expiresAt, link.getExpiresAt());
@@ -187,8 +248,10 @@ public class AdminServiceImpl implements AdminService {
                 new DocumentGrantDO(
                         ShareTokens.digest(documentToken), link.getLinkId(), userId, expiresAt);
         shares.grant(grant, now);
-        String role = documents.requireActive(documentId, userId, documentToken).getRole();
-        return new DocumentGrant(documentToken, role, Instant.ofEpochMilli(expiresAt));
+        String actor =
+                userId == null ? users.requireDocumentActor("Bearer guest", documentToken) : userId;
+        String role = documents.requireActive(documentId, actor, documentToken).getRole();
+        return new DocumentGrant(documentToken, actor, role, Instant.ofEpochMilli(expiresAt));
     }
 
     @Override
