@@ -1,0 +1,649 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="Electron">
+  <diagram id="crdt-database-er" name="数据库ER图">
+    <mxGraphModel dx="2400" dy="1490" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1490" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="edge-1" parent="1" source="DocumentState" target="DocumentState-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-2" parent="1" source="DocumentState" target="DocumentState-最新序号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-3" parent="1" source="DocumentState" target="DocumentState-恢复序号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-4" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-快照编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-5" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-6" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-截止序号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-7" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-快照数据" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-8" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-编码版本" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-9" parent="1" source="DocumentSnapshot" target="DocumentSnapshot-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-10" parent="1" source="DocumentVersion" target="DocumentVersion-版本编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-11" parent="1" source="DocumentVersion" target="DocumentVersion-快照编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-12" parent="1" source="DocumentVersion" target="DocumentVersion-版本截止序号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-13" parent="1" source="DocumentVersion" target="DocumentVersion-版本名称" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-14" parent="1" source="DocumentVersion" target="DocumentVersion-创建者编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-15" parent="1" source="DocumentVersion" target="DocumentVersion-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-16" parent="1" source="UserSession" target="UserSession-凭证摘要" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-17" parent="1" source="UserSession" target="UserSession-用户编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-18" parent="1" source="UserSession" target="UserSession-过期时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-19" parent="1" source="DocumentUpdate" target="DocumentUpdate-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-20" parent="1" source="DocumentUpdate" target="DocumentUpdate-服务端序号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-21" parent="1" source="DocumentUpdate" target="DocumentUpdate-更新标识" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-22" parent="1" source="DocumentUpdate" target="DocumentUpdate-提交者编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-23" parent="1" source="DocumentUpdate" target="DocumentUpdate-访客编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-24" parent="1" source="DocumentUpdate" target="DocumentUpdate-增量数据" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-25" parent="1" source="DocumentUpdate" target="DocumentUpdate-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-26" parent="1" source="Document" target="Document-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-27" parent="1" source="Document" target="Document-文档标题" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-28" parent="1" source="Document" target="Document-文档类型" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-29" parent="1" source="Document" target="Document-所有者编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-30" parent="1" source="Document" target="Document-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-31" parent="1" source="Document" target="Document-修改时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-32" parent="1" source="Document" target="Document-删除时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-33" parent="1" source="UserAccount" target="UserAccount-用户编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-34" parent="1" source="UserAccount" target="UserAccount-用户账号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-35" parent="1" source="UserAccount" target="UserAccount-用户手机号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-36" parent="1" source="UserAccount" target="UserAccount-用户邮箱" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-37" parent="1" source="UserAccount" target="UserAccount-用户密码" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-38" parent="1" source="UserAccount" target="UserAccount-用户昵称" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-39" parent="1" source="UserAccount" target="UserAccount-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-40" parent="1" source="UserAccount" target="UserAccount-修改时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-41" parent="1" source="DocumentMember" target="DocumentMember-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-42" parent="1" source="DocumentMember" target="DocumentMember-用户编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-43" parent="1" source="DocumentMember" target="DocumentMember-权限角色" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-44" parent="1" source="DocumentMember" target="DocumentMember-加入时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-45" parent="1" source="DocumentShareLink" target="DocumentShareLink-链接编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-46" parent="1" source="DocumentShareLink" target="DocumentShareLink-文档编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-47" parent="1" source="DocumentShareLink" target="DocumentShareLink-创建者编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-48" parent="1" source="DocumentShareLink" target="DocumentShareLink-令牌摘要" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-49" parent="1" source="DocumentShareLink" target="DocumentShareLink-权限角色" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-50" parent="1" source="DocumentShareLink" target="DocumentShareLink-访问范围" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-51" parent="1" source="DocumentShareLink" target="DocumentShareLink-创建时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-52" parent="1" source="DocumentShareLink" target="DocumentShareLink-过期时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-53" parent="1" source="DocumentShareLink" target="DocumentShareLink-撤销时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-54" parent="1" source="DocumentGrant" target="DocumentGrant-凭证摘要" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-55" parent="1" source="DocumentGrant" target="DocumentGrant-链接编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-56" parent="1" source="DocumentGrant" target="DocumentGrant-用户编号" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-57" parent="1" source="DocumentGrant" target="DocumentGrant-过期时间" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#303030;strokeWidth=1.25;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-58" parent="1" source="Document" target="rel-Document-DocumentState" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-58-label" parent="edge-58" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-59" parent="1" source="DocumentState" target="rel-Document-DocumentState" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-59-label" parent="edge-59" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-60" parent="1" source="Document" target="rel-Document-DocumentSnapshot" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-60-label" parent="edge-60" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-61" parent="1" source="DocumentSnapshot" target="rel-Document-DocumentSnapshot" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-61-label" parent="edge-61" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-62" parent="1" source="DocumentSnapshot" target="rel-DocumentSnapshot-DocumentVersion" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-62-label" parent="edge-62" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-63" parent="1" source="DocumentVersion" target="rel-DocumentSnapshot-DocumentVersion" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-63-label" parent="edge-63" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-64" parent="1" source="UserAccount" target="rel-UserAccount-DocumentVersion" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-64-label" parent="edge-64" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-65" parent="1" source="DocumentVersion" target="rel-UserAccount-DocumentVersion" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-65-label" parent="edge-65" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-66" parent="1" source="UserAccount" target="rel-UserAccount-UserSession" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-66-label" parent="edge-66" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-67" parent="1" source="UserSession" target="rel-UserAccount-UserSession" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-67-label" parent="edge-67" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-68" parent="1" source="Document" target="rel-Document-DocumentUpdate" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;exitX=1;exitY=0.14;exitPerimeter=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-68-label" parent="edge-68" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-69" parent="1" source="DocumentUpdate" target="rel-Document-DocumentUpdate" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-69-label" parent="edge-69" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-70" parent="1" source="UserAccount" target="rel-UserAccount-DocumentUpdate" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;exitX=0;exitY=0.14;exitPerimeter=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-70-label" parent="edge-70" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-71" parent="1" source="DocumentUpdate" target="rel-UserAccount-DocumentUpdate" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-71-label" parent="edge-71" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-72" parent="1" source="UserAccount" target="rel-UserAccount-Document" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-72-label" parent="edge-72" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-73" parent="1" source="Document" target="rel-UserAccount-Document" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-73-label" parent="edge-73" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-74" parent="1" source="Document" target="rel-Document-DocumentMember" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;exitX=1;exitY=0.86;exitPerimeter=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-74-label" parent="edge-74" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-75" parent="1" source="DocumentMember" target="rel-Document-DocumentMember" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-75-label" parent="edge-75" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-76" parent="1" source="UserAccount" target="rel-UserAccount-DocumentMember" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;exitX=0;exitY=0.86;exitPerimeter=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-76-label" parent="edge-76" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-77" parent="1" source="DocumentMember" target="rel-UserAccount-DocumentMember" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-77-label" parent="edge-77" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-78" parent="1" source="Document" target="rel-Document-DocumentShareLink" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-78-label" parent="edge-78" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-79" parent="1" source="DocumentShareLink" target="rel-Document-DocumentShareLink" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-79-label" parent="edge-79" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-80" parent="1" source="UserAccount" target="rel-UserAccount-DocumentShareLink" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-80-label" parent="edge-80" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-81" parent="1" source="DocumentShareLink" target="rel-UserAccount-DocumentShareLink" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-81-label" parent="edge-81" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-82" parent="1" source="DocumentShareLink" target="rel-DocumentShareLink-DocumentGrant" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-82-label" parent="edge-82" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-83" parent="1" source="DocumentGrant" target="rel-DocumentShareLink-DocumentGrant" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-83-label" parent="edge-83" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-84" parent="1" source="UserAccount" target="rel-UserAccount-DocumentGrant" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-84-label" parent="edge-84" value="1" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="-17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-85" parent="1" source="DocumentGrant" target="rel-UserAccount-DocumentGrant" edge="1" style="edgeStyle=none;rounded=0;html=0;startArrow=none;endArrow=none;strokeColor=#171717;strokeWidth=1.65;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-85-label" parent="edge-85" value="n" vertex="1" connectable="0" style="edgeLabel;html=0;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Times New Roman;fontSize=23;fontStyle=2;fontColor=#111111;spacing=0;fillColor=none;strokeColor=none;">
+          <mxGeometry x="0.36" y="17" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="DocumentState" parent="1" value="文档状态" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="162" y="202" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentState-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="28" y="105" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentState-最新序号" parent="1" value="最新序号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="157" y="54" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentState-恢复序号" parent="1" value="恢复序号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="295" y="73" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot" parent="1" value="文档快照" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="718" y="202" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-快照编号" parent="1" value="快照编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="433" y="118" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="546" y="57" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-截止序号" parent="1" value="截止序号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="676" y="32" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-快照数据" parent="1" value="快照数据" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="806" y="32" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-编码版本" parent="1" value="编码版本" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="936" y="57" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentSnapshot-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1049" y="118" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion" parent="1" value="文档版本" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="1518" y="202" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-版本编号" parent="1" value="版本编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="1215" y="127" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-快照编号" parent="1" value="快照编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1317" y="66" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-版本截止序号" parent="1" value="版本截止序号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1452" y="32" width="162" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-版本名称" parent="1" value="版本名称" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1629" y="32" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-创建者编号" parent="1" value="创建者编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1762" y="66" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentVersion-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1884" y="127" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserSession" parent="1" value="登录会话" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="2074" y="202" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserSession-凭证摘要" parent="1" value="凭证摘要" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="2003" y="73" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserSession-用户编号" parent="1" value="用户编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2135" y="54" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserSession-过期时间" parent="1" value="过期时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2254" y="105" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate" parent="1" value="文档更新" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="1118" y="500" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="741" y="400" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-服务端序号" parent="1" value="服务端序号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="845" y="346" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-更新标识" parent="1" value="更新标识" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="999" y="311" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-提交者编号" parent="1" value="提交者编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1130" y="295" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-访客编号" parent="1" value="访客编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1283" y="311" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-增量数据" parent="1" value="增量数据" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1426" y="346" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentUpdate-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1541" y="400" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document" parent="1" value="文档" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="318" y="670" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="106" y="403" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-文档标题" parent="1" value="文档标题" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="45" y="486" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-文档类型" parent="1" value="文档类型" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="28" y="577" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-所有者编号" parent="1" value="所有者编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="8" y="674" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="28" y="771" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-修改时间" parent="1" value="修改时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="67" y="863" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Document-删除时间" parent="1" value="删除时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="159" y="935" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount" parent="1" value="用户账户" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="1918" y="670" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户编号" parent="1" value="用户编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="2176" y="403" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户账号" parent="1" value="用户账号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2238" y="474" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户手机号" parent="1" value="用户手机号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2242" y="552" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户邮箱" parent="1" value="用户邮箱" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2263" y="632" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户密码" parent="1" value="用户密码" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2263" y="718" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-用户昵称" parent="1" value="用户昵称" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2253" y="804" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2207" y="884" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="UserAccount-修改时间" parent="1" value="修改时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="2121" y="946" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentMember" parent="1" value="文档成员" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="1118" y="840" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentMember-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="937" y="954" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentMember-用户编号" parent="1" value="用户编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="1071" y="1001" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentMember-权限角色" parent="1" value="权限角色" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1211" y="1001" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentMember-加入时间" parent="1" value="加入时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1345" y="954" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink" parent="1" value="分享链接" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="718" y="1190" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-链接编号" parent="1" value="链接编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="211" y="1296" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-文档编号" parent="1" value="文档编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="324" y="1349" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-创建者编号" parent="1" value="创建者编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="450" y="1385" width="140" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-令牌摘要" parent="1" value="令牌摘要" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="602" y="1404" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-权限角色" parent="1" value="权限角色" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="741" y="1410" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-访问范围" parent="1" value="访问范围" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="881" y="1404" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-创建时间" parent="1" value="创建时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1020" y="1385" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-过期时间" parent="1" value="过期时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1152" y="1349" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentShareLink-撤销时间" parent="1" value="撤销时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1261" y="1284" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentGrant" parent="1" value="访问凭证" vertex="1" style="rounded=0;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=2;fontSize=26;">
+          <mxGeometry x="1518" y="1190" width="164" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentGrant-凭证摘要" parent="1" value="凭证摘要" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;fontStyle=4;">
+          <mxGeometry x="1366" y="1346" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentGrant-链接编号" parent="1" value="链接编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1521" y="1397" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentGrant-用户编号" parent="1" value="用户编号" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1681" y="1397" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="DocumentGrant-过期时间" parent="1" value="过期时间" vertex="1" style="ellipse;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.45;fontSize=20;">
+          <mxGeometry x="1836" y="1346" width="118" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-Document-DocumentState" parent="1" value="维护" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="237" y="381" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-Document-DocumentSnapshot" parent="1" value="生成" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="541" y="383" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-DocumentSnapshot-DocumentVersion" parent="1" value="引用" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1131" y="195" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-DocumentVersion" parent="1" value="创建" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1721" y="383" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-UserSession" parent="1" value="建立" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="2025" y="381" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-Document-DocumentUpdate" parent="1" value="记录" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="731" y="493" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-DocumentUpdate" parent="1" value="提交" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1531" y="493" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-Document" parent="1" value="拥有" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1131" y="663" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-Document-DocumentMember" parent="1" value="包含" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="731" y="833" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-DocumentMember" parent="1" value="成为" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1531" y="833" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-Document-DocumentShareLink" parent="1" value="指向" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="541" y="1001" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-DocumentShareLink" parent="1" value="创建" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1341" y="1077" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-DocumentShareLink-DocumentGrant" parent="1" value="签发" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1131" y="1183" width="138" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel-UserAccount-DocumentGrant" parent="1" value="持有" vertex="1" style="rhombus;html=0;align=center;verticalAlign=middle;fontFamily=Songti SC;fontColor=#111111;spacing=0;fillColor=#FFFFFF;strokeColor=#171717;strokeWidth=1.75;fontSize=22;">
+          <mxGeometry x="1721" y="1001" width="138" height="74" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
